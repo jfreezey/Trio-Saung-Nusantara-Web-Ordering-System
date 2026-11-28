@@ -1,100 +1,143 @@
-const API_BASE_URL = "http://127.0.0.1:8000/api";
+const API_BASE_URL = (
+    window.TSN_API_BASE_URL || "http://127.0.0.1:8000/api"
+).replace(/\/+$/, "");
 
-function getAuthHeaders() {
-    const token = localStorage.getItem("access_token");
-    if (!token) {
-        throw new Error("Sesi login tidak ditemukan.");
-    }
-    return {
-        "Authorization": `Bearer ${token}`
-    };
-}
+async function apiRequest(path, {
+    auth = false,
+    customerToken = null,
+    headers: extraHeaders = {},
+    ...options
+} = {}) {
+    const headers = new Headers(extraHeaders);
 
-async function getMenus() {
-    const response = await fetch(`${API_BASE_URL}/menus`);
-
-    if (!response.ok) {
-        throw new Error("Gagal mengambil data menu");
+    if (typeof options.body === "string" && !headers.has("Content-Type")) {
+        headers.set("Content-Type", "application/json");
     }
 
-    const result = await response.json();
-
-    return result.data;
-}
-
-async function getCategories() {
-    const response = await fetch(`${API_BASE_URL}/categories`);
-
-    if (!response.ok) {
-        throw new Error("Gagal mengambil data kategori");
+    if (auth) {
+        const token = localStorage.getItem("access_token");
+        if (!token) throw new Error("Sesi login tidak ditemukan.");
+        headers.set("Authorization", `Bearer ${token}`);
     }
 
-    const result = await response.json();
+    if (customerToken) {
+        headers.set("X-Customer-Token", customerToken);
+    }
 
-    return result.data;
-}
+    let response;
+    try {
+        response = await fetch(`${API_BASE_URL}${path}`, {
+            ...options,
+            headers
+        });
+    } catch {
+        throw new Error("Backend tidak bisa dijangkau. Periksa alamat API dan koneksi.");
+    }
 
-async function loginUser(email, password) {
-    const response = await fetch(`${API_BASE_URL}/auth/login`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-            email: email,
-            password: password
-        })
-    });
+    const result = await response.json().catch(() => ({}));
 
-    const result = await response.json();
-
-    if (!response.ok) {
-        throw new Error(
-            result.message || "Email atau password salah."
-        );
+    if (!response.ok || result.success === false) {
+        const error = new Error(result.message || `Request gagal (${response.status}).`);
+        error.status = response.status;
+        throw error;
     }
 
     return result;
 }
 
+function apiImageUrl(path) {
+    if (!path) return "";
+    const apiOrigin = API_BASE_URL.replace(/\/api\/?$/, "/");
+    return new URL(path, apiOrigin).href;
+}
+
+async function getMenus(filters = {}) {
+    const params = new URLSearchParams();
+
+    for (const [key, value] of Object.entries(filters)) {
+        if (value !== undefined && value !== null && value !== "") {
+            params.set(key, String(value));
+        }
+    }
+
+    const query = params.toString();
+    return (await apiRequest(`/menus${query ? `?${query}` : ""}`)).data;
+}
+
+async function getCategories() {
+    return (await apiRequest("/categories")).data;
+}
+
+// Tetap mengembalikan envelope penuh karena auth.js memakai result.data.
+async function loginUser(email, password) {
+    return apiRequest("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password })
+    });
+}
+
 async function getCurrentUser() {
-    const response = await fetch(`${API_BASE_URL}/auth/me`, {
-        headers: getAuthHeaders()
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-        throw new Error(result.message || "Gagal mengambil profil akun");
-    }
-
-    return result.data;
+    return (await apiRequest("/auth/me", { auth: true })).data;
 }
 
-async function getReportSummary() {
-    const response = await fetch(`${API_BASE_URL}/reports/summary`, {
-        headers: getAuthHeaders()
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-        throw new Error(result.message || "Gagal mengambil ringkasan laporan");
-    }
-
-    return result.data;
+async function createCustomerAccess(qrToken) {
+    return (await apiRequest("/customer/access", {
+        method: "POST",
+        body: JSON.stringify({ qr_token: qrToken })
+    })).data;
 }
 
-async function getReportTransactions(limit = 100) {
-    const response = await fetch(`${API_BASE_URL}/reports/transactions?limit=${limit}`, {
-        headers: getAuthHeaders()
+async function getCustomerTable(token) {
+    return (await apiRequest("/customer/table", {
+        customerToken: token
+    })).data;
+}
+
+async function createCustomerOrder(token, payload) {
+    return (await apiRequest("/customer/orders", {
+        method: "POST",
+        customerToken: token,
+        body: JSON.stringify(payload)
+    })).data;
+}
+
+async function getNewOrders(since) {
+    const query = since ? `?since=${encodeURIComponent(since)}` : "";
+    return (await apiRequest(`/cashier/orders/new${query}`, {
+        auth: true
+    })).data;
+}
+
+async function paySession(sessionId, payment) {
+    return (await apiRequest(`/cashier/sessions/${sessionId}/payment`, {
+        method: "POST",
+        auth: true,
+        body: JSON.stringify(payment)
+    })).data;
+}
+
+async function getReportSummaryByRange(dateFrom, dateTo) {
+    const params = new URLSearchParams({
+        date_from: dateFrom,
+        date_to: dateTo
     });
 
-    const result = await response.json();
+    return (await apiRequest(`/reports/summary?${params}`, {
+        auth: true
+    })).data;
+}
 
-    if (!response.ok) {
-        throw new Error(result.message || "Gagal mengambil data transaksi");
-    }
+async function getReportTransactionsByRange(
+    dateFrom, dateTo, limit = 100, offset = 0
+) {
+    const params = new URLSearchParams({
+        date_from: dateFrom,
+        date_to: dateTo,
+        limit: String(limit),
+        offset: String(offset)
+    });
 
-    return result.data;
+    return (await apiRequest(`/reports/transactions?${params}`, {
+        auth: true
+    })).data;
 }
