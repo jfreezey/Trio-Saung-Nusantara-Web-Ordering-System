@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const backBtn = document.getElementById('cart-back-btn');
 
     const TAX_RATE = 0.12; // Pajak restoran 12%
-    let cart = JSON.parse(localStorage.getItem('tsn_cart')) || {};
+    let cart = window.TSNCartStore.load();
     let expandedItemId = null;
 
     function formatRupiah(angka) {
@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 3. Render Daftar Item di Keranjang
     function renderCartItems() {
-        localStorage.setItem('tsn_cart', JSON.stringify(cart));
+        window.TSNCartStore.save(cart);
         const items = Object.values(cart);
 
         if (items.length === 0) {
@@ -233,7 +233,7 @@ document.addEventListener('DOMContentLoaded', () => {
             sessionStorage.removeItem("tsn_checkout_key");
             sessionStorage.setItem("tsn_last_order", JSON.stringify(order));
 
-            localStorage.removeItem("tsn_cart");
+            window.TSNCartStore.save({});
             cart = {};
 
             const activeTable =

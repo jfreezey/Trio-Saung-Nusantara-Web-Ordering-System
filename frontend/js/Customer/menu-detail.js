@@ -31,8 +31,8 @@ document.addEventListener('DOMContentLoaded', () => {
         images: []
     };
 
-    // state keranjang dari localStorage
-    let cart = JSON.parse(localStorage.getItem('tsn_cart')) || {};
+    // state keranjang dari sessionStorage  agar tidak bercampur dengan pelanggan lain 
+    let cart = window.TSNCartStore.load();
     
     const menuId = String(currentMenu.id);
     const existingItem = cart[currentMenu.id];
@@ -160,7 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // klik "Tambah ke Keranjang" -> Simpan ke localStorage & kembali ke layar sebelumnya
+    // klik "Tambah ke Keranjang" -> Simpan ke sessionStorage & kembali ke layar sebelumnya
     addToCartBtn.addEventListener('click', () => {
         if (addToCartBtn.disabled) return;
 
@@ -178,7 +178,7 @@ document.addEventListener('DOMContentLoaded', () => {
             };
         }
 
-        localStorage.setItem('tsn_cart', JSON.stringify(cart));
+        window.TSNCartStore.save(cart);
         returnToPreviousPage();
     });
 

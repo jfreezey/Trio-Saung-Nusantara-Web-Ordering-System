@@ -60,27 +60,41 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
         const url = new URL(window.location.href);
         const qrToken = url.searchParams.get("t");
-        const token = sessionStorage.getItem("tsn_customer_token");
-
-        if (token) {
-            try {
-                const table = await window.TSNApi.getCustomerTable(token);
-                sessionStorage.setItem("tsn_table_number", table.table_number);
-            } catch {
-                sessionStorage.removeItem("tsn_customer_token");
-                sessionStorage.removeItem("tsn_table_number");
-            }
-        }
+        let token = sessionStorage.getItem("tsn_customer_token");
 
         if (qrToken) {
-            const access = await createCustomerAccess(qrToken);
-            token = access.access_token;
+            // Jangan biarkan akses meja sebelumnya dipakai jika QR baru gagal.
+            sessionStorage.removeItem("tsn_customer_token");
+            sessionStorage.removeItem("tsn_table_number");
 
+            const rawAccess = await createCustomerAccess(qrToken);
+            const access = rawAccess?.data ?? rawAccess;
+
+            if (!access?.access_token || access.table_number == null) {
+                throw new Error("Respons akses QR tidak berisi token atau nomor meja.");
+            }
+
+            token = access.access_token;
             sessionStorage.setItem("tsn_customer_token", token);
-            sessionStorage.setItem("tsn_table_number", access.table_number);
+            sessionStorage.setItem("tsn_table_number", String(access.table_number));
 
             url.searchParams.delete("t");
             history.replaceState(null, "", url.toString());
+        } else if (token) {
+            try {
+                const rawTable = await getCustomerTable(token);
+                const table = rawTable?.data ?? rawTable;
+
+                if (table?.table_number == null) {
+                    throw new Error("Nomor meja tidak ditemukan.");
+                }
+
+                sessionStorage.setItem("tsn_table_number", String(table.table_number));
+            } catch {
+                sessionStorage.removeItem("tsn_customer_token");
+                sessionStorage.removeItem("tsn_table_number");
+                token = null;
+            }
         }
 
         const menus = await getMenus({ available_only: true });
@@ -109,7 +123,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     const cartDock = document.getElementById('cart-dock');
 
     let expandedCardId = null;
-    let cart = JSON.parse(localStorage.getItem('tsn_cart')) || {};
+
+    function getCartStorageKey() {
+        const tableNumber = sessionStorage.getItem("tsn_table_number");
+
+        return tableNumber
+            ? `tsn_cart:table:${encodeURIComponent(tableNumber)}`
+            : "tsn_cart:guest";
+    }
+
+
+   let cart = window.TSNCartStore.load();
 
     // cek lagi jalan di tampilan mana
     const activeCategory = document.body.dataset.category || '';
@@ -122,48 +146,42 @@ document.addEventListener("DOMContentLoaded", async () => {
         return parseInt(hargaText.replace(/[^\d]/g, ''), 10) || 0;
     }
 
-    // sumber data
     function initMenuDataSource() {
-        const globalMenus = Array.isArray(window.TSN_ALL_MENUS) ? window.TSN_ALL_MENUS : [];
-        const normalize = value => String(value ?? "").trim().toLocaleLowerCase("id-ID");
+        const allMenus = Array.isArray(window.TSN_ALL_MENUS)
+            ? window.TSN_ALL_MENUS
+            : [];
 
-        if (globalMenus.length > 0) {
-            if (activeCategory) {
-                const categoryItems = globalMenus.filter(
-                    item => normalize(item.category) === normalize(activeCategory)
-                );
+        if (activeCategory) {
+            const category = activeCategory.trim().toLocaleLowerCase("id-ID");
 
-                defaultDisplayMenus = categoryItems;
-                searchableMenus = categoryItems;
-            } else {
-                const recommended = globalMenus.filter(item => item.isRecommended);
-                defaultDisplayMenus = recommended.length > 0 ? recommended : globalMenus;
-                searchableMenus = globalMenus;
-            }
+            defaultDisplayMenus = allMenus.filter(menu =>
+                (menu.category || "").trim().toLocaleLowerCase("id-ID") === category
+            );
 
-            renderMenus(defaultDisplayMenus, cart);
-            return;
+            searchableMenus = defaultDisplayMenus;
+        } else {
+            const recommended = allMenus.filter(menu => menu.isRecommended);
+
+            defaultDisplayMenus = recommended.length > 0
+                ? recommended
+                : allMenus;
+
+            searchableMenus = allMenus;
         }
 
-        const cards = document.querySelectorAll('#menu-list .menu-card');
-        const domMenus = Array.from(cards).map((card, index) => {
-            const name = card.querySelector('h3')?.textContent.trim() || `Menu ${index + 1}`;
-            const id = card.dataset.id || name.toLowerCase().replace(/\s+/g, '-');
-            card.dataset.id = id;
+        renderMenus(defaultDisplayMenus, cart);
+    }
 
-            return {
-                id,
-                name,
-                description: card.querySelector('p')?.textContent.trim() || '',
-                price: parseHarga(card.querySelector('strong')?.textContent || '0'),
-                image: card.querySelector('.food-image img')?.getAttribute('src') || '',
-                hasSpicyLevel: card.dataset.hasSpicy === 'true',
-                category: card.dataset.category || activeCategory
-            };
-        });
+    // sumber data
+    function initTableBadge() {
+        const tableBadge = document.getElementById("table-badge");
+        if (!tableBadge) return;
 
-        defaultDisplayMenus = domMenus;
-        searchableMenus = domMenus;
+        const tableNumber = sessionStorage.getItem("tsn_table_number") || "";
+        tableBadge.dataset.table = tableNumber;
+        tableBadge.textContent = tableNumber
+            ? `Meja • ${tableNumber}`
+            : "Meja • --";
     }
 
     // filter pencarian
@@ -252,7 +270,15 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     // badge meja
     function initTableBadge() {
-        const tableBadge = document.getElementById('table-badge');
+        const tableBadge = document.getElementById("table-badge");
+
+        function tampilkanNomorMeja(tableNumber) {
+            if (!tableBadge) return;
+
+            const nomor = String(tableNumber ?? "").trim();
+            tableBadge.dataset.table = nomor;
+            tableBadge.textContent = nomor ? `Meja • ${nomor}` : "Meja • --";
+        }
         if (!tableBadge) return;
 
         const params = new URLSearchParams(window.location.search);
@@ -273,7 +299,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     // tombol keranjang
     function updateCartUI() {
-        localStorage.setItem('tsn_cart', JSON.stringify(cart));
+        window.TSNCartStore.save(cart);
 
         let totalItems = 0;
         let totalPrice = 0;

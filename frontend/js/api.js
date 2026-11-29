@@ -251,7 +251,39 @@ window.TSNApi = {
     apiImageUrl,
     createCustomerAccess,
     getCustomerTable,
-    createCustomerOrder
+    createCustomerOrder,
+
+    getCartStorageKey() {
+    const tableNumber = sessionStorage.getItem("tsn_table_number");
+
+        return tableNumber
+            ? `tsn_cart:table:${encodeURIComponent(tableNumber)}`
+            : "tsn_cart:guest";
+    }
 };
 
 window.getMenus = getMenus;
+
+window.TSNCartStore = (() => {
+    const getKey = () => {
+        const tableNumber = sessionStorage.getItem("tsn_table_number");
+
+        return tableNumber
+            ? `tsn_cart:table:${encodeURIComponent(tableNumber)}`
+            : "tsn_cart:guest";
+    };
+
+    return {
+        load() {
+            try {
+                return JSON.parse(sessionStorage.getItem(getKey()) || "{}");
+            } catch {
+                return {};
+            }
+        },
+
+        save(cart) {
+            sessionStorage.setItem(getKey(), JSON.stringify(cart));
+        }
+    };
+})();
