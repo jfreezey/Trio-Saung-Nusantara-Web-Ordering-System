@@ -6,6 +6,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (searchInput && clearButton) {
         searchInput.addEventListener("input", () => {
             clearButton.hidden = searchInput.value.length === 0;
+
+        renderMenuTerfilter();
         });
 
         clearButton.addEventListener("click", () => {
@@ -19,6 +21,10 @@ document.addEventListener("DOMContentLoaded", () => {
     let daftarMenu = [];
     let editingMenuId = null;
     let deletingMenuId = null;
+    let kategoriData = [];
+
+    let kategoriAktif = "semua";
+    const tombolKategori = document.querySelectorAll(".category-filter [data-category]");
 
     const menuTableBody = document.getElementById("isi-tabel");
     const menuModal = document.getElementById("menuModal");
@@ -46,6 +52,63 @@ document.addEventListener("DOMContentLoaded", () => {
     const deleteModal = document.getElementById("deleteModal");
     const deleteModalText = document.getElementById("deleteModalText");
     const confirmDeleteBtn = document.getElementById("confirmDeleteBtn");
+
+    function isiPilihanKategori(selectedId = "") {
+        if (!categoryInput) return;
+
+        categoryInput.replaceChildren();
+
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = "Pilih kategori";
+        categoryInput.appendChild(placeholder);
+
+        for (const category of kategoriData) {
+            const option = document.createElement("option");
+            option.value = category.id; // UUID kategori
+            option.textContent = category.name;
+            categoryInput.appendChild(option);
+        }
+
+        if (selectedId) {
+            categoryInput.value = selectedId;
+        }
+
+        
+    }
+
+    function menuDariApi(menu) {
+        return {
+            id: menu.id,
+            menuName: menu.name,
+            menuCategory: menu.category_name || "",
+            categoryId: menu.category_id,
+            menuPrice: Number(menu.price),
+            menuDescription: menu.description || "",
+            menuImage: apiImageUrl(menu.image_url),
+            isAvailable: menu.is_available,
+            isRecommended: false,
+            hasSpicyLevel: Boolean(menu.has_spicy_level)
+        };
+    }
+
+    async function muatDataMenu() {
+        try {
+            const [menus, categories] = await Promise.all([
+                getMenus(),
+                getCategories()
+            ]);
+
+            kategoriData = categories;
+            isiPilihanKategori();
+
+            daftarMenu = menus.map(menuDariApi);
+            renderMenuTerfilter();
+        } catch (error) {
+            console.error("Gagal memuat menu:", error);
+            window.alert(error.message || "Gagal memuat data menu.");
+        }
+    }
 
     // render tabel daftar menu
     function renderMenuTable(data) {
@@ -109,6 +172,51 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    function slugKategori(value) {
+    return String(value || "")
+        .trim()
+        .toLocaleLowerCase("id-ID")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+    }
+
+    function renderMenuTerfilter() {
+        const keyword = (searchInput?.value || "")
+            .trim()
+            .toLocaleLowerCase("id-ID");
+
+        const hasil = daftarMenu.filter(menu => {
+            const cocokKategori =
+                kategoriAktif === "semua" ||
+                slugKategori(menu.menuCategory) === kategoriAktif;
+
+            const teksMenu =
+                `${menu.menuName} ${menu.menuDescription}`
+                    .toLocaleLowerCase("id-ID");
+
+            return cocokKategori && (!keyword || teksMenu.includes(keyword));
+        });
+
+        renderMenuTable(hasil);
+    }
+
+    tombolKategori.forEach(button => {
+        button.addEventListener("click", () => {
+            kategoriAktif = button.dataset.category || "semua";
+
+            tombolKategori.forEach(item => {
+                const aktif = item === button;
+                item.classList.toggle("filter-active", aktif);
+                item.classList.toggle("filter-btn", !aktif);
+            });
+
+            renderMenuTerfilter();
+        });
+    });
+
+
     // buka tutup modal ()
     function resetModalToAddMode() {
         editingMenuId = null;
@@ -142,6 +250,17 @@ document.addEventListener("DOMContentLoaded", () => {
             deleteModal.setAttribute("aria-hidden", "true");
         }
     }
+    // hapus menu dari API
+    async function hapusMenuDariApi(menuId) {
+    try {
+        await deleteMenu(menuId);
+        closeDeleteModal();
+        await muatDataMenu();
+    } catch (error) {
+        console.error("Gagal menghapus menu:", error);
+        window.alert(error.message || "Gagal menghapus menu.");
+    }
+}
 
     // Buka modal dengan Tambah Menu
     openMenuModalBtn.addEventListener("click", () => {
@@ -165,56 +284,59 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // format pemisah harga ribuan
     if (priceInput) {
-        priceInput.addEventListener("input", function () {
+        priceInput.addEventListener(
+            "input", function () 
+            {
             let rawValue = this.value.replace(/[^0-9]/g, "").replace(/^0+/, "");
             this.value = rawValue === "" ? "" : Number(rawValue).toLocaleString("id-ID");
-        });
+            }
+        );
     }
 
     // submit form
     formTambahMenu.addEventListener("submit", async function (e) {
-    e.preventDefault();
+        e.preventDefault();
 
-    const fileFoto = imageInput?.files?.[0] || null;
-    const harga = Number(priceInput.value.replace(/[^\d]/g, ""));
+        const fileFoto = imageInput?.files?.[0] || null;
+        const harga = Number(priceInput.value.replace(/[^\d]/g, ""));
 
-    const payload = {
-        name: nameInput.value.trim(),
-        description: descInput.value.trim() || null,
-        price: harga,
-        category_id: categoryInput.value,
-        is_available: availableInput ? availableInput.checked : true
-    };
+        const payload = {
+            name: nameInput.value.trim(),
+            description: descInput.value.trim() || null,
+            price: harga,
+            category_id: categoryInput.value,
+            is_available: availableInput ? availableInput.checked : true,
+            has_spicy_level: Boolean(spiceInput?.checked)
+        };
 
-    if (!payload.category_id) {
-        window.alert("Silakan pilih kategori.");
-        return;
-    }
-
-    submitBtn.disabled = true;
-
-    try {
-        let savedMenu;
-
-        if (editingMenuId) {
-            savedMenu = await updateMenu(editingMenuId, payload);
-        } else {
-            savedMenu = await createMenu(payload);
+        if (!payload.category_id) {
+            window.alert("Silakan pilih kategori.");
+            return;
         }
 
-        // Gambar diunggah setelah menu berhasil dibuat atau diperbarui.
-        if (fileFoto) {
-            await uploadMenuImage(savedMenu.id, fileFoto);
-        }
+        submitBtn.disabled = true;
 
-        await muatDataMenu();
-        closeModal();
-    } catch (error) {
-        console.error("Gagal menyimpan menu:", error);
-        window.alert(error.message || "Gagal menyimpan menu.");
-    } finally {
-        submitBtn.disabled = false;
-    }
+        try {
+            let savedMenu;
+
+            if (editingMenuId) {
+                savedMenu = await updateMenu(editingMenuId, payload);
+            } else {
+                savedMenu = await createMenu(payload);
+            }
+
+            if (fileFoto) {
+                await uploadMenuImage(savedMenu.id, fileFoto);
+            }
+
+            await muatDataMenu();
+            closeModal();
+        } catch (error) {
+            console.error("Gagal menyimpan menu:", error);
+            window.alert(error.message || "Gagal menyimpan menu.");
+        } finally {
+            submitBtn.disabled = false;
+        }
     });
 
     // tombol edit dan hapus di tabel daftar menu 
@@ -235,65 +357,11 @@ document.addEventListener("DOMContentLoaded", () => {
             submitBtn.textContent = "Simpan Perubahan";
 
             nameInput.value = menu.menuName;
-            categoryInput.value = menu.menuCategory;
-            let kategoriData = [];
+            categoryInput.value = menu.categoryId;
 
-            function isiPilihanKategori(selectedId = "") {
-                if (!categoryInput) return;
-
-                categoryInput.replaceChildren();
-
-                const placeholder = document.createElement("option");
-                placeholder.value = "";
-                placeholder.textContent = "Pilih kategori";
-                categoryInput.appendChild(placeholder);
-
-                for (const category of kategoriData) {
-                    const option = document.createElement("option");
-                    option.value = category.id; // UUID kategori yang dikirim ke backend
-                    option.textContent = category.name;
-                    categoryInput.appendChild(option);
-                }
-
-                if (selectedId) {
-                    categoryInput.value = selectedId;
-                }
-            }
-
-            function menuDariApi(menu) {
-                return {
-                    id: menu.id,
-                    menuName: menu.name,
-                    menuCategory: menu.category_name || "",
-                    categoryId: menu.category_id,
-                    menuPrice: Number(menu.price),
-                    menuDescription: menu.description || "",
-                    menuImage: apiImageUrl(menu.image_url),
-                    isAvailable: menu.is_available,
-                    isRecommended: false
-                };
-            }
-
-            async function muatDataMenu() {
-                try {
-                    const [menus, categories] = await Promise.all([
-                        getMenus(),
-                        getCategories()
-                    ]);
-
-                    kategoriData = categories;
-                    isiPilihanKategori();
-
-                    daftarMenu = menus.map(menuDariApi);
-                    renderMenuTable(daftarMenu);
-                } catch (error) {
-                    console.error("Gagal memuat menu:", error);
-                    window.alert(error.message || "Gagal memuat data menu.");
-                }
-            }
             priceInput.value = Number(menu.menuPrice).toLocaleString("id-ID");
             descInput.value = menu.menuDescription || "";
-            if (spiceInput) spiceInput.checked = menu.hasSpiceLevel;
+            if (spiceInput) spiceInput.checked = menu.hasSpicyLevel;
             if (recommendedInput) recommendedInput.checked = menu.isRecommended;
             if (availableInput) availableInput.checked = menu.isAvailable;
 
@@ -315,8 +383,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 deleteModal.classList.add("is-open");
                 deleteModal.setAttribute("aria-hidden", "false");
             } else if (confirm(`Hapus menu "${menu.menuName}"?`)) {
-                daftarMenu = daftarMenu.filter((m) => m.id !== id);
-                renderMenuTable(daftarMenu);
+                hapusMenuDariApi(id);
             }
         }
     });
@@ -333,15 +400,20 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (confirmDeleteBtn) {
-        confirmDeleteBtn.addEventListener("click", () => {
-            if (deletingMenuId) {
-                daftarMenu = daftarMenu.filter((m) => m.id !== deletingMenuId);
-                renderMenuTable(daftarMenu);
+        confirmDeleteBtn.addEventListener("click", async () => {
+            const id = deletingMenuId;
+            if (!id) return;
+
+            confirmDeleteBtn.disabled = true;
+
+            try {
+                await hapusMenuDariApi(id);
+            } finally {
+                confirmDeleteBtn.disabled = false;
             }
-            closeDeleteModal();
         });
     }
 
-    // render awal saat katalog menu dibuka
-    renderMenuTable(daftarMenu);
+    // muat data menu saat halaman dimuat
+    muatDataMenu();
 });

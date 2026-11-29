@@ -54,28 +54,37 @@ function renderMenus(menus, cart = {}) {
     }).join('');
 }
 
-ddocument.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener("DOMContentLoaded", async () => {
+    const menuList = document.getElementById("menu-list");
+
     try {
         const url = new URL(window.location.href);
         const qrToken = url.searchParams.get("t");
+        const token = sessionStorage.getItem("tsn_customer_token");
+
+        if (token) {
+            try {
+                const table = await window.TSNApi.getCustomerTable(token);
+                sessionStorage.setItem("tsn_table_number", table.table_number);
+            } catch {
+                sessionStorage.removeItem("tsn_customer_token");
+                sessionStorage.removeItem("tsn_table_number");
+            }
+        }
 
         if (qrToken) {
             const access = await createCustomerAccess(qrToken);
-            sessionStorage.setItem("tsn_customer_token", access.access_token);
+            token = access.access_token;
+
+            sessionStorage.setItem("tsn_customer_token", token);
             sessionStorage.setItem("tsn_table_number", access.table_number);
 
             url.searchParams.delete("t");
             history.replaceState(null, "", url.toString());
         }
 
-        const token = sessionStorage.getItem("tsn_customer_token");
-        if (!token) {
-            throw new Error("Silakan scan QR meja untuk mulai memesan.");
-        }
-
-        await getCustomerTable(token);
-
         const menus = await getMenus({ available_only: true });
+
         window.TSN_ALL_MENUS = menus.map(menu => ({
             id: menu.id,
             name: menu.name,
@@ -87,7 +96,6 @@ ddocument.addEventListener('DOMContentLoaded', async () => {
             isRecommended: false
         }));
     } catch (error) {
-        const menuList = document.getElementById("menu-list");
         if (menuList) menuList.textContent = error.message;
         return;
     }
@@ -117,17 +125,17 @@ ddocument.addEventListener('DOMContentLoaded', async () => {
     // sumber data
     function initMenuDataSource() {
         const globalMenus = Array.isArray(window.TSN_ALL_MENUS) ? window.TSN_ALL_MENUS : [];
+        const normalize = value => String(value ?? "").trim().toLocaleLowerCase("id-ID");
 
         if (globalMenus.length > 0) {
             if (activeCategory) {
-                // halaman kategori
                 const categoryItems = globalMenus.filter(
-                    item => item.category.toLowerCase() === activeCategory.toLowerCase()
+                    item => normalize(item.category) === normalize(activeCategory)
                 );
+
                 defaultDisplayMenus = categoryItems;
                 searchableMenus = categoryItems;
             } else {
-                // halaman utama (search semua)
                 const recommended = globalMenus.filter(item => item.isRecommended);
                 defaultDisplayMenus = recommended.length > 0 ? recommended : globalMenus;
                 searchableMenus = globalMenus;
@@ -187,6 +195,25 @@ ddocument.addEventListener('DOMContentLoaded', async () => {
             (item.description && item.description.toLowerCase().includes(keyword)) ||
             (item.category && item.category.toLowerCase().includes(keyword))
         );
+
+        function handleSearchFilter(rawKeyword) {
+            const keyword = normalize(rawKeyword);
+            const isSearching = keyword.length > 0;
+
+            // Pertahankan kode clear button dan tampilan pencarian yang sudah ada.
+
+            if (!isSearching) {
+                renderMenus(defaultDisplayMenus, cart);
+                syncCardsWithCart();
+                return;
+            }
+
+            const filteredMenus = searchableMenus.filter(item =>
+                [item.name, item.description, item.category]
+                    .some(value => normalize(value).includes(keyword))
+            );
+
+        }
 
         if (filteredMenus.length === 0) {
             menuListContainer.innerHTML = `

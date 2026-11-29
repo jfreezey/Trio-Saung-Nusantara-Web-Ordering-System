@@ -175,28 +175,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 5. Tombol Checkout Pesanan -> Popup Loading -> Layar Checklist Pesanan Diterima (async, kirim payload ke backend)
     checkoutBtn.addEventListener("click", async () => {
-    const items = Object.values(cart);
-    if (items.length === 0 || checkoutBtn.disabled) return;
+        const items = Object.values(cart);
+        if (items.length === 0 || checkoutBtn.disabled) return;
 
-    const token = sessionStorage.getItem("tsn_customer_token");
-    if (!token) {
-        document.getElementById("checkout-error").textContent =
-            "Sesi meja berakhir. Silakan scan ulang QR.";
-        document.getElementById("checkout-error").hidden = false;
-        return;
-    }
+        const errorEl = document.getElementById("checkout-error");
+        if (errorEl) {
+            errorEl.textContent = "";
+            errorEl.hidden = true;
+        }
 
-    checkoutBtn.disabled = true;
+        const token = sessionStorage.getItem("tsn_customer_token");
+        if (!token) {
+            if (errorEl) {
+                errorEl.textContent = "Sesi meja berakhir. Silakan scan ulang QR.";
+                errorEl.hidden = false;
+            }
+            return;
+        }
 
-    // Gunakan key yang sama saat mencoba ulang request yang gagal.
-    const checkoutKey =
-        sessionStorage.getItem("tsn_checkout_key") || crypto.randomUUID();
-    sessionStorage.setItem("tsn_checkout_key", checkoutKey);
+        // Gunakan key yang sama ketika request perlu dicoba ulang.
+        let checkoutKey = sessionStorage.getItem("tsn_checkout_key");
+        if (!checkoutKey) {
+            checkoutKey = crypto.randomUUID();
+            sessionStorage.setItem("tsn_checkout_key", checkoutKey);
+        }
 
-    try {
-        checkoutOverlay.classList.add("is-visible");
-
-        const order = await createCustomerOrder(token, {
+        const payload = {
             checkout_key: checkoutKey,
             items: items.map(item => ({
                 menu_id: item.id,
@@ -204,40 +208,74 @@ document.addEventListener('DOMContentLoaded', () => {
                 notes: [
                     item.spicyLevel ? `Pedas: ${item.spicyLevel}` : "",
                     item.note || ""
-                ].filter(Boolean).join(" | ") || null
+                ]
+                    .filter(Boolean)
+                    .join(" | ") || null
             }))
-        });
+        };
 
-        sessionStorage.removeItem("tsn_checkout_key");
-        sessionStorage.setItem("tsn_last_order", JSON.stringify(order));
-        localStorage.removeItem("tsn_cart");
+        const buttonText = checkoutBtn.querySelector(".btn-text");
 
-        if (successTableBadge) {
-            successTableBadge.textContent =
-                `Meja • ${sessionStorage.getItem("tsn_table_number")}`;
+        checkoutBtn.disabled = true;
+        checkoutBtn.classList.add("is-loading");
+
+        if (buttonText) {
+            buttonText.textContent = "Memproses Pesanan...";
         }
 
-        checkoutOverlay.classList.remove("is-visible");
-        checkoutOverlay.setAttribute("aria-hidden", "true");
-        successScreen?.classList.add("is-active");
-        successScreen?.setAttribute("aria-hidden", "false");
-    } catch (error) {
-        checkoutOverlay.classList.remove("is-visible");
+        checkoutOverlay.classList.add("is-visible");
+        checkoutOverlay.setAttribute("aria-hidden", "false");
 
-        const errorEl = document.getElementById("checkout-error");
-        if (errorEl) {
-            errorEl.textContent = error.message;
-            errorEl.hidden = false;
-        }
+        try {
+            // api.js mendefinisikan fungsi biasa, jadi tidak memakai window.TSNApi.
+            const order = await createCustomerOrder(token, payload);
 
-        // Error 4xx berarti backend menolak request; key lama tidak diperlukan.
-        if (error.status && error.status < 500) {
             sessionStorage.removeItem("tsn_checkout_key");
+            sessionStorage.setItem("tsn_last_order", JSON.stringify(order));
+
+            localStorage.removeItem("tsn_cart");
+            cart = {};
+
+            const activeTable =
+                sessionStorage.getItem("tsn_table_number") || "--";
+
+            const formattedTable = /^\d+$/.test(activeTable)
+                ? activeTable.padStart(2, "0")
+                : activeTable.toUpperCase();
+
+            if (successTableBadge) {
+                successTableBadge.textContent = `Meja • ${formattedTable}`;
+            }
+
+            checkoutOverlay.classList.remove("is-visible");
+            checkoutOverlay.setAttribute("aria-hidden", "true");
+
+            if (successScreen) {
+                successScreen.classList.add("is-active");
+                successScreen.setAttribute("aria-hidden", "false");
+            }
+        } catch (error) {
+            checkoutOverlay.classList.remove("is-visible");
+            checkoutOverlay.setAttribute("aria-hidden", "true");
+
+            if (errorEl) {
+                errorEl.textContent = error.message || "Pesanan gagal dikirim.";
+                errorEl.hidden = false;
+            }
+
+            // Hapus key untuk error penolakan request; pertahankan untuk error jaringan/server.
+            if (error.status && error.status < 500) {
+                sessionStorage.removeItem("tsn_checkout_key");
+            }
+        } finally {
+            checkoutBtn.disabled = false;
+            checkoutBtn.classList.remove("is-loading");
+
+            if (buttonText) {
+                buttonText.textContent = "Checkout Pesanan";
+            }
         }
-    } finally {
-        checkoutBtn.disabled = false;
-    }
-});
+    });
 
     // Tombol Kembali ke Halaman Katalog
     if (backBtn) {

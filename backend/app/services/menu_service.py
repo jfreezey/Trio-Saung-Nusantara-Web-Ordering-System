@@ -10,8 +10,8 @@ from app.core.utils import rupiah
 NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Menu tidak ditemukan.")
 
 SELECT_MENU = """
-    SELECT m.id, m.name, m.description, m.price, m.image_url, m.is_available,
-           m.category_id, c.name AS category_name
+    SELECT m.id, m.name, m.description, m.price, m.image_url,
+           m.is_available, m.category_id, c.name AS category_name
     FROM app.menus m
     JOIN app.categories c ON c.id = m.category_id
     WHERE m.is_active AND c.is_active
@@ -59,10 +59,19 @@ def _ensure_category(conn, category_id) -> None:
 def create_menu(conn, data: dict) -> dict:
     _ensure_category(conn, data["category_id"])
     row = conn.execute(
-        """INSERT INTO app.menus (category_id, name, description, price, is_available)
-           VALUES (%s, %s, %s, %s, %s) RETURNING id""",
-        (data["category_id"], data["name"].strip(), data["description"], data["price"], data["is_available"]),
-    ).fetchone()
+    """INSERT INTO app.menus
+           (category_id, name, description, price, is_available)
+       VALUES (%s, %s, %s, %s, %s)
+       RETURNING id""",
+    (
+        data["category_id"],
+        data["name"].strip(),
+        data["description"],
+        data["price"],
+        data["is_available"]
+        # data["has_spicy_level"] (untuk placeholder jika sudah ada tabel has_spicy_level)
+    ), 
+).fetchone()
     return get_menu(conn, row["id"])
 
 
@@ -70,10 +79,22 @@ def update_menu(conn, menu_id, data: dict) -> dict:
     _ensure_category(conn, data["category_id"])
     row = conn.execute(
         """UPDATE app.menus
-           SET category_id = %s, name = %s, description = %s, price = %s, is_available = %s
-           WHERE id = %s AND is_active RETURNING id""",
-        (data["category_id"], data["name"].strip(), data["description"], data["price"],
-         data["is_available"], menu_id),
+        SET category_id = %s,
+            name = %s,
+            description = %s,
+            price = %s,
+            is_available = %s
+        WHERE id = %s AND is_active
+        RETURNING id""",
+        (
+            data["category_id"],
+            data["name"].strip(),
+            data["description"],
+            data["price"],
+            data["is_available"],
+            # data["has_spicy_level"], (untuk placeholder jika sudah ada tabel has_spicy_level)
+            menu_id,
+        ),
     ).fetchone()
     if row is None:
         raise NOT_FOUND

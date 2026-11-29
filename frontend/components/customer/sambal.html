@@ -34,26 +34,7 @@
     <main class="page">
         <section class="category-menus">
             <div class="menu-grid" id="menu-list">
-                <!-- contoh data dummy -->
-                <article class="menu-card" data-id="menu-6" data-has-spicy="false">
-                    <div class="food-image"></div>
-                    <div class="food-info">
-                        <h3>Sambal Matah</h3>
-                        <p>Irisan bawang merah, serai, cabai rawit, dan bunga kecombrang segar.</p>
-                        <div class="food-footer">
-                            <strong>Rp 6.000</strong>
-                            <div class="qty-stepper is-empty" data-id="menu-6">
-                                <button type="button" class="step-btn step-minus">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
-                                </button>
-                                <span class="step-count">0</span>
-                                <button type="button" class="step-btn step-plus">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </article>
+                <!--rendered menu from API-->
             </div>
         </section>
     </main>
@@ -70,6 +51,8 @@
         </a>
     </div>
 
+    <script src="/frontend/js/config/api-config.js"></script>
+    <script src="/frontend/js/api.js"></script>
     <script src="/frontend/js/Customer/customer.js"></script>
 </body>
 </html>

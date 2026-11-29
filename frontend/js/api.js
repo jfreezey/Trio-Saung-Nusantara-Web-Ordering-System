@@ -79,18 +79,52 @@ function apiImageUrl(path) {
 }
 
 async function getMenus(filters = {}) {
-    const params = new URLSearchParams();
-
-    for (const [key, value] of Object.entries(filters)) {
-        if (value !== undefined && value !== null && value !== "") {
-            params.set(key, String(value));
-        }
-    }
-
+    const params = new URLSearchParams(filters);
     const query = params.toString();
+
     const result = await apiRequest(
         `/menus${query ? `?${query}` : ""}`
     );
+
+    return result.data;
+}
+
+async function createMenu(payload) {
+    const result = await apiRequest("/menus", {
+        method: "POST",
+        auth: true,
+        body: JSON.stringify(payload)
+    });
+
+    return result.data;
+}
+
+async function updateMenu(menuId, payload) {
+    const result = await apiRequest(`/menus/${menuId}`, {
+        method: "PUT",
+        auth: true,
+        body: JSON.stringify(payload)
+    });
+
+    return result.data;
+}
+
+async function deleteMenu(menuId) {
+    return apiRequest(`/menus/${menuId}`, {
+        method: "DELETE",
+        auth: true
+    });
+}
+
+async function uploadMenuImage(menuId, file) {
+    const formData = new FormData();
+    formData.append("image", file);
+
+    const result = await apiRequest(`/menus/${menuId}/image`, {
+        method: "POST",
+        auth: true,
+        body: formData
+    });
 
     return result.data;
 }
@@ -211,3 +245,13 @@ async function getNewOrders(since = null) {
 
     return result.data;
 }
+
+window.TSNApi = {
+    getMenus,
+    apiImageUrl,
+    createCustomerAccess,
+    getCustomerTable,
+    createCustomerOrder
+};
+
+window.getMenus = getMenus;
