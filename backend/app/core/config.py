@@ -44,7 +44,7 @@ CORS_ORIGINS = [
     if origin.strip()
 ]
 FRONTEND_BASE_URL = os.getenv("FRONTEND_BASE_URL", "http://127.0.0.1:5500").rstrip("/")
-CUSTOMER_MENU_PATH = "/frontend/components/customer/menu.html"
+CUSTOMER_MENU_PATH = "/frontend/components/customer/main.html"
 
 # Upload gambar menu 
 STATIC_DIR = BACKEND_DIR / "static"

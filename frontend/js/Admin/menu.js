@@ -172,49 +172,49 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // submit form
-    formTambahMenu.addEventListener("submit", function (e) {
-        e.preventDefault();
+    formTambahMenu.addEventListener("submit", async function (e) {
+    e.preventDefault();
 
-        const fileFoto = imageInput.files[0];
-        const rawPrice = Number(priceInput.value.replace(/[^0-9]/g, ""));
-        const isRecommendedVal = recommendedInput ? recommendedInput.checked : false;
-        const isAvailableVal = availableInput ? availableInput.checked : true;
+    const fileFoto = imageInput?.files?.[0] || null;
+    const harga = Number(priceInput.value.replace(/[^\d]/g, ""));
 
-        // tombol edit di daftar menu
+    const payload = {
+        name: nameInput.value.trim(),
+        description: descInput.value.trim() || null,
+        price: harga,
+        category_id: categoryInput.value,
+        is_available: availableInput ? availableInput.checked : true
+    };
+
+    if (!payload.category_id) {
+        window.alert("Silakan pilih kategori.");
+        return;
+    }
+
+    submitBtn.disabled = true;
+
+    try {
+        let savedMenu;
+
         if (editingMenuId) {
-            const index = daftarMenu.findIndex((m) => m.id === editingMenuId);
-            if (index !== -1) {
-                const oldMenu = daftarMenu[index];
-                daftarMenu[index] = {
-                    ...oldMenu,
-                    menuName: nameInput.value.trim(),
-                    menuCategory: categoryInput.value,
-                    menuPrice: rawPrice,
-                    menuDescription: descInput.value.trim(),
-                    menuImage: fileFoto ? URL.createObjectURL(fileFoto) : oldMenu.menuImage,
-                    hasSpiceLevel: spiceInput ? spiceInput.checked : false,
-                    isRecommended: isRecommendedVal,
-                    isAvailable: isAvailableVal
-                };
-            }
+            savedMenu = await updateMenu(editingMenuId, payload);
         } else {
-            // tambah menu
-            const newMenu = {
-                id: "menu_" + Date.now(),
-                menuName: nameInput.value.trim(),
-                menuCategory: categoryInput.value,
-                menuPrice: rawPrice,
-                menuDescription: descInput.value.trim(),
-                menuImage: fileFoto ? URL.createObjectURL(fileFoto) : "",
-                hasSpiceLevel: spiceInput ? spiceInput.checked : false,
-                isRecommended: isRecommendedVal,
-                isAvailable: true
-            };
-            daftarMenu.push(newMenu);
+            savedMenu = await createMenu(payload);
         }
 
-        renderMenuTable(daftarMenu);
+        // Gambar diunggah setelah menu berhasil dibuat atau diperbarui.
+        if (fileFoto) {
+            await uploadMenuImage(savedMenu.id, fileFoto);
+        }
+
+        await muatDataMenu();
         closeModal();
+    } catch (error) {
+        console.error("Gagal menyimpan menu:", error);
+        window.alert(error.message || "Gagal menyimpan menu.");
+    } finally {
+        submitBtn.disabled = false;
+    }
     });
 
     // tombol edit dan hapus di tabel daftar menu 
@@ -236,6 +236,61 @@ document.addEventListener("DOMContentLoaded", () => {
 
             nameInput.value = menu.menuName;
             categoryInput.value = menu.menuCategory;
+            let kategoriData = [];
+
+            function isiPilihanKategori(selectedId = "") {
+                if (!categoryInput) return;
+
+                categoryInput.replaceChildren();
+
+                const placeholder = document.createElement("option");
+                placeholder.value = "";
+                placeholder.textContent = "Pilih kategori";
+                categoryInput.appendChild(placeholder);
+
+                for (const category of kategoriData) {
+                    const option = document.createElement("option");
+                    option.value = category.id; // UUID kategori yang dikirim ke backend
+                    option.textContent = category.name;
+                    categoryInput.appendChild(option);
+                }
+
+                if (selectedId) {
+                    categoryInput.value = selectedId;
+                }
+            }
+
+            function menuDariApi(menu) {
+                return {
+                    id: menu.id,
+                    menuName: menu.name,
+                    menuCategory: menu.category_name || "",
+                    categoryId: menu.category_id,
+                    menuPrice: Number(menu.price),
+                    menuDescription: menu.description || "",
+                    menuImage: apiImageUrl(menu.image_url),
+                    isAvailable: menu.is_available,
+                    isRecommended: false
+                };
+            }
+
+            async function muatDataMenu() {
+                try {
+                    const [menus, categories] = await Promise.all([
+                        getMenus(),
+                        getCategories()
+                    ]);
+
+                    kategoriData = categories;
+                    isiPilihanKategori();
+
+                    daftarMenu = menus.map(menuDariApi);
+                    renderMenuTable(daftarMenu);
+                } catch (error) {
+                    console.error("Gagal memuat menu:", error);
+                    window.alert(error.message || "Gagal memuat data menu.");
+                }
+            }
             priceInput.value = Number(menu.menuPrice).toLocaleString("id-ID");
             descInput.value = menu.menuDescription || "";
             if (spiceInput) spiceInput.checked = menu.hasSpiceLevel;

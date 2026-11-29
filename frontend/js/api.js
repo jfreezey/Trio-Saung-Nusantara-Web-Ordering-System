@@ -2,21 +2,42 @@ const API_BASE_URL = (
     window.TSN_API_BASE_URL || "http://127.0.0.1:8000/api"
 ).replace(/\/+$/, "");
 
-async function apiRequest(path, {
-    auth = false,
-    customerToken = null,
-    headers: extraHeaders = {},
-    ...options
-} = {}) {
+function getAuthHeaders() {
+    const token = localStorage.getItem("access_token");
+
+    if (!token) {
+        throw new Error("Sesi login tidak ditemukan.");
+    }
+
+    return {
+        Authorization: `Bearer ${token}`
+    };
+}
+
+async function apiRequest(path, options = {}) {
+    const {
+        auth = false,
+        customerToken = null,
+        headers: extraHeaders = {},
+        ...fetchOptions
+    } = options;
+
     const headers = new Headers(extraHeaders);
 
-    if (typeof options.body === "string" && !headers.has("Content-Type")) {
+    if (
+        typeof fetchOptions.body === "string" &&
+        !headers.has("Content-Type")
+    ) {
         headers.set("Content-Type", "application/json");
     }
 
     if (auth) {
         const token = localStorage.getItem("access_token");
-        if (!token) throw new Error("Sesi login tidak ditemukan.");
+
+        if (!token) {
+            throw new Error("Sesi login tidak ditemukan.");
+        }
+
         headers.set("Authorization", `Bearer ${token}`);
     }
 
@@ -25,19 +46,24 @@ async function apiRequest(path, {
     }
 
     let response;
+
     try {
         response = await fetch(`${API_BASE_URL}${path}`, {
-            ...options,
+            ...fetchOptions,
             headers
         });
     } catch {
-        throw new Error("Backend tidak bisa dijangkau. Periksa alamat API dan koneksi.");
+        throw new Error(
+            "Backend tidak bisa dijangkau. Periksa alamat API dan koneksi."
+        );
     }
 
     const result = await response.json().catch(() => ({}));
 
     if (!response.ok || result.success === false) {
-        const error = new Error(result.message || `Request gagal (${response.status}).`);
+        const error = new Error(
+            result.message || `Request gagal (${response.status}).`
+        );
         error.status = response.status;
         throw error;
     }
@@ -47,6 +73,7 @@ async function apiRequest(path, {
 
 function apiImageUrl(path) {
     if (!path) return "";
+
     const apiOrigin = API_BASE_URL.replace(/\/api\/?$/, "/");
     return new URL(path, apiOrigin).href;
 }
@@ -61,14 +88,19 @@ async function getMenus(filters = {}) {
     }
 
     const query = params.toString();
-    return (await apiRequest(`/menus${query ? `?${query}` : ""}`)).data;
+    const result = await apiRequest(
+        `/menus${query ? `?${query}` : ""}`
+    );
+
+    return result.data;
 }
 
 async function getCategories() {
-    return (await apiRequest("/categories")).data;
+    const result = await apiRequest("/categories");
+    return result.data;
 }
 
-// Tetap mengembalikan envelope penuh karena auth.js memakai result.data.
+// auth.js memakai result.data, jadi fungsi login mengembalikan respons penuh.
 async function loginUser(email, password) {
     return apiRequest("/auth/login", {
         method: "POST",
@@ -77,43 +109,32 @@ async function loginUser(email, password) {
 }
 
 async function getCurrentUser() {
-    return (await apiRequest("/auth/me", { auth: true })).data;
-}
-
-async function createCustomerAccess(qrToken) {
-    return (await apiRequest("/customer/access", {
-        method: "POST",
-        body: JSON.stringify({ qr_token: qrToken })
-    })).data;
-}
-
-async function getCustomerTable(token) {
-    return (await apiRequest("/customer/table", {
-        customerToken: token
-    })).data;
-}
-
-async function createCustomerOrder(token, payload) {
-    return (await apiRequest("/customer/orders", {
-        method: "POST",
-        customerToken: token,
-        body: JSON.stringify(payload)
-    })).data;
-}
-
-async function getNewOrders(since) {
-    const query = since ? `?since=${encodeURIComponent(since)}` : "";
-    return (await apiRequest(`/cashier/orders/new${query}`, {
+    const result = await apiRequest("/auth/me", {
         auth: true
-    })).data;
+    });
+
+    return result.data;
 }
 
-async function paySession(sessionId, payment) {
-    return (await apiRequest(`/cashier/sessions/${sessionId}/payment`, {
-        method: "POST",
-        auth: true,
-        body: JSON.stringify(payment)
-    })).data;
+async function getReportSummary() {
+    const result = await apiRequest("/reports/summary", {
+        auth: true
+    });
+
+    return result.data;
+}
+
+async function getReportTransactions(limit = 100) {
+    const params = new URLSearchParams({
+        limit: String(limit)
+    });
+
+    const result = await apiRequest(
+        `/reports/transactions?${params}`,
+        { auth: true }
+    );
+
+    return result.data;
 }
 
 async function getReportSummaryByRange(dateFrom, dateTo) {
@@ -122,13 +143,19 @@ async function getReportSummaryByRange(dateFrom, dateTo) {
         date_to: dateTo
     });
 
-    return (await apiRequest(`/reports/summary?${params}`, {
-        auth: true
-    })).data;
+    const result = await apiRequest(
+        `/reports/summary?${params}`,
+        { auth: true }
+    );
+
+    return result.data;
 }
 
 async function getReportTransactionsByRange(
-    dateFrom, dateTo, limit = 100, offset = 0
+    dateFrom,
+    dateTo,
+    limit = 100,
+    offset = 0
 ) {
     const params = new URLSearchParams({
         date_from: dateFrom,
@@ -137,7 +164,50 @@ async function getReportTransactionsByRange(
         offset: String(offset)
     });
 
-    return (await apiRequest(`/reports/transactions?${params}`, {
-        auth: true
-    })).data;
+    const result = await apiRequest(
+        `/reports/transactions?${params}`,
+        { auth: true }
+    );
+
+    return result.data;
+}
+
+async function createCustomerAccess(qrToken) {
+    const result = await apiRequest("/customer/access", {
+        method: "POST",
+        body: JSON.stringify({ qr_token: qrToken })
+    });
+
+    return result.data;
+}
+
+async function getCustomerTable(customerToken) {
+    const result = await apiRequest("/customer/table", {
+        customerToken
+    });
+
+    return result.data;
+}
+
+async function createCustomerOrder(customerToken, payload) {
+    const result = await apiRequest("/customer/orders", {
+        method: "POST",
+        customerToken,
+        body: JSON.stringify(payload)
+    });
+
+    return result.data;
+}
+
+async function getNewOrders(since = null) {
+    const query = since
+        ? `?since=${encodeURIComponent(since)}`
+        : "";
+
+    const result = await apiRequest(
+        `/cashier/orders/new${query}`,
+        { auth: true }
+    );
+
+    return result.data;
 }

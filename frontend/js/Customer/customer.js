@@ -54,7 +54,44 @@ function renderMenus(menus, cart = {}) {
     }).join('');
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+ddocument.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const url = new URL(window.location.href);
+        const qrToken = url.searchParams.get("t");
+
+        if (qrToken) {
+            const access = await createCustomerAccess(qrToken);
+            sessionStorage.setItem("tsn_customer_token", access.access_token);
+            sessionStorage.setItem("tsn_table_number", access.table_number);
+
+            url.searchParams.delete("t");
+            history.replaceState(null, "", url.toString());
+        }
+
+        const token = sessionStorage.getItem("tsn_customer_token");
+        if (!token) {
+            throw new Error("Silakan scan QR meja untuk mulai memesan.");
+        }
+
+        await getCustomerTable(token);
+
+        const menus = await getMenus({ available_only: true });
+        window.TSN_ALL_MENUS = menus.map(menu => ({
+            id: menu.id,
+            name: menu.name,
+            description: menu.description || "",
+            price: Number(menu.price),
+            category: menu.category_name || "",
+            image: apiImageUrl(menu.image_url),
+            hasSpicyLevel: false,
+            isRecommended: false
+        }));
+    } catch (error) {
+        const menuList = document.getElementById("menu-list");
+        if (menuList) menuList.textContent = error.message;
+        return;
+    }
+
     const searchInput = document.querySelector('.search-bar');
     const clearBtn = document.querySelector('.search .clear');
     const menuGrid = document.querySelector('.menu-grid');
