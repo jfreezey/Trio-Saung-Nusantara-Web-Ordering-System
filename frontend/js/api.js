@@ -263,6 +263,8 @@ window.TSNApi = {
 };
 
 window.getMenus = getMenus;
+window.getCurrentUser = getCurrentUser;
+window.apiRequest = apiRequest;
 
 window.TSNCartStore = (() => {
     const getKey = () => {

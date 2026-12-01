@@ -82,7 +82,7 @@ document.addEventListener('DOMContentLoaded', function () {
             window.location.href = '/frontend/components/admin/dashboard.html';
 
         } else if (role === 'cashier') {
-            window.location.href = '/frontend/components/kasir/dashboard.html';
+            window.location.href = '/frontend/components/kasir/cashier.html';
 
         } else {
             showError('Role pengguna tidak dikenali.');

@@ -1,0 +1,474 @@
+.kasir-welcome-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+/* notif */
+.notif-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background-color: var(--primary-green);
+    color: var(--white);
+    padding: 12px 14px;
+    border-radius: var(--rad-small);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    margin-top: 32px;
+}
+
+.notif-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #74d49b;        
+    flex-shrink: 0;
+    animation: pulse-dot 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+    0%   { transform: scale(0.9); opacity: 0.7; }
+    50%  { transform: scale(1.3); opacity: 1; }
+    100% { transform: scale(0.9); opacity: 0.7; }
+}
+
+.notif-meja {
+    opacity: 0.85;
+}
+
+.notif-close {
+    background: transparent;
+    border: none;
+    color: var(--white);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 2px;
+}
+
+/* main layout */
+.kasir-main {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.kasir-section-title {
+    font-family: var(--font-serif);
+    font-size: 20px;
+    color: var(--bg-brown);
+    margin: 0;
+}
+
+.kasir-error {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: var(--warning);
+    background: var(--bg-error);
+    padding: 10px 16px;
+    border-radius: var(--rad-small);
+}
+
+/* grid meja 3 kolom */
+.meja-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+/* card meja */
+.meja-card {
+    background: var(--white);
+    border: 1.5px solid rgba(62, 39, 35, 0.70);  
+    border-radius: var(--rad-card);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: var(--shadow-card);
+    min-height: 160px;
+}
+
+/* header card: nama meja + badge status */
+.meja-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.meja-card-header h3 {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--bg-brown);
+    margin: 0;
+}
+
+/* badge: Tersedia */
+.badge-tersedia {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tersedia);
+    background: var(--bg-tersedia);
+    border-radius: 20px;
+    padding: 3px 10px;
+    border: 1.5px solid var(--tersedia);
+}
+
+/* badge: Pesanan Aktif */
+.badge-aktif {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    color: #7A5C00;
+    background: var(--active-order-bg);
+    border-radius: 20px;
+    padding: 3px 10px;
+    white-space: nowrap;
+}
+
+/* kosong state */
+.meja-kosong {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--light-brown);
+    text-align: center;
+    margin: auto 0;
+}
+
+/* isian card ringkasan pesanan (scroll) */
+.meja-items-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 120px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--table-content) transparent;
+}
+
+.meja-items-wrap::-webkit-scrollbar {
+    width: 4px;
+}
+
+.meja-items-wrap::-webkit-scrollbar-thumb {
+    background: var(--table-content);
+    border-radius: 4px;
+}
+
+.meja-item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    color: var(--bg-brown);
+    background: var(--bg-cream);
+    border-radius: 8px;
+    padding: 5px 10px;
+}
+
+.meja-item-name {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-right: 8px;
+}
+
+.meja-item-price {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* total tagihan meja */
+.meja-tagihan {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--bg-brown);
+    padding-top: 6px;
+    border-top: 1px solid rgba(62, 39, 35, 0.12);
+}
+
+.meja-tagihan strong {
+    color: var(--bg-gold);
+}
+
+/* tombol aksi card (2) */
+.meja-btn-group {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.btn-lihat {
+    flex: 1;
+    background: var(--white);
+    border: 1.5px solid rgba(62, 39, 35, 0.40);
+    color: var(--bg-brown);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 0;
+    border-radius: var(--rad-small);
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.btn-lihat:hover {
+    background: var(--bg-cream);
+}
+
+.btn-proses-bayar {
+    flex: 1;
+    background: var(--primary-green);
+    border: none;
+    color: var(--white);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 0;
+    border-radius: var(--rad-small);
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.15s;
+}
+
+.btn-proses-bayar:hover {
+    background: var(--green-hover-btn);
+    transform: scale(1.05);
+}
+
+.btn-proses-bayar:active {
+    transform: scale(0.97);
+}
+
+/* popup modal kasir */
+.kasir-modal-card {
+    width: min(100%, 480px);
+    font-family: var(--font-sans);
+    color: var(--bg-brown);
+}
+
+.kasir-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1px solid #EFE7DD;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+}
+
+.kasir-modal-header h2 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 18px;
+}
+
+.kasir-modal-sub {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--bg-gold);
+    font-weight: 700;
+}
+
+.kasir-close-x {
+    border: 0;
+    background: transparent;
+    font-size: 24px;
+    line-height: 1;
+    color: var(--light-brown);
+    cursor: pointer;
+}
+
+/* daftar item dalam modal */
+.kasir-items-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--table-content) transparent;
+}
+
+.kasir-items-list li {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    padding: 8px 12px;
+    border: 1px solid #EFE7DD;
+    border-radius: 10px;
+}
+
+/* struk footer (total) */
+.kasir-struk-footer {
+    border-top: 1px solid #EFE7DD;
+    padding-top: 10px;
+    margin-bottom: 16px;
+}
+
+.kasir-grand-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.kasir-grand-total span {
+    font-size: 12px;
+    color: var(--light-brown);
+}
+
+.kasir-grand-total strong {
+    font-size: 20px;
+    color: var(--primary-green);
+}
+
+/* metode pembayaran */
+.kasir-metode-wrap {
+    margin-bottom: 16px;
+}
+
+.kasir-metode-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.kasir-metode-group {
+    display: flex;
+    gap: 8px;
+}
+
+.metode-btn {
+    flex: 1;
+    padding: 9px 0;
+    border: 1.5px solid rgba(62, 39, 35, 0.35);
+    border-radius: var(--rad-small);
+    background: var(--white);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--bg-brown);
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.metode-btn:hover {
+    background: var(--bg-cream);
+}
+
+.metode-btn.is-active {
+    background: var(--primary-green);
+    border-color: var(--primary-green);
+    color: var(--white);
+}
+
+/* footer modal */
+.kasir-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    border-top: 1px solid #EFE7DD;
+    padding-top: 14px;
+}
+
+.btn-batal {
+    background: transparent;
+    border: 1.5px solid rgba(62, 39, 35, 0.35);
+    color: var(--bg-brown);
+}
+
+.btn-batal:hover {
+    background: var(--bg-cream);
+}
+
+/* tombol Bayar*/
+#confirmBayarBtn {
+    background: var(--primary-green);
+    color: var(--white);
+    border: none;
+    border-radius: var(--rad-small);
+    padding: 10px 24px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.15s;
+}
+
+#confirmBayarBtn:hover {
+    background: var(--green-hover-btn);
+    transform: scale(1.05);
+}
+
+#confirmBayarBtn:active {
+    transform: scale(0.97);
+}
+
+/* responsive */
+@media (max-width: 1024px) {
+    .meja-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .meja-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .kasir-welcome-row {
+        flex-direction: column;
+    }
+}
+
+.icon-antrian {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%233e2723' d='M13 6c-.5 0-1 .5-1 1s.5 1 1 1s1-.5 1-1s-.5-1-1-1m0 0c-.5 0-1 .5-1 1s.5 1 1 1s1-.5 1-1s-.5-1-1-1m10-3H10c-1.1 0-2 .9-2 2v4c0 1.1.9 2 2 2h13c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2m0 6H10V5h13zM13 8c.5 0 1-.5 1-1s-.5-1-1-1s-1 .5-1 1s.5 1 1 1m11 18c-1.1 0-2 .9-2 2s.9 2 2 2s2-.9 2-2s-.9-2-2-2m-14 0c-1.1 0-2 .9-2 2s.9 2 2 2s2-.9 2-2s-.9-2-2-2M29.2 7l-2.3 10.2c-.1.5-.5.8-1 .8H8l.8 4H26v2H8c-.5 0-.9-.3-1-.8L3.2 4H0V2h4c.5 0 .9.3 1 .8L7.6 16h17.6l2-9z'/%3E%3C/svg%3E");
+}
+
+.tab-active .icon-antrian {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23fff' d='M13 6c-.5 0-1 .5-1 1s.5 1 1 1s1-.5 1-1s-.5-1-1-1m0 0c-.5 0-1 .5-1 1s.5 1 1 1s1-.5 1-1s-.5-1-1-1m10-3H10c-1.1 0-2 .9-2 2v4c0 1.1.9 2 2 2h13c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2m0 6H10V5h13zM13 8c.5 0 1-.5 1-1s-.5-1-1-1s-1 .5-1 1s.5 1 1 1m11 18c-1.1 0-2 .9-2 2s.9 2 2 2s2-.9 2-2s-.9-2-2-2m-14 0c-1.1 0-2 .9-2 2s.9 2 2 2s2-.9 2-2s-.9-2-2-2M29.2 7l-2.3 10.2c-.1.5-.5.8-1 .8H8l.8 4H26v2H8c-.5 0-.9-.3-1-.8L3.2 4H0V2h4c.5 0 .9.3 1 .8L7.6 16h17.6l2-9z'/%3E%3C/svg%3E");
+}
+
+.receipt {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%233e2723' d='M15.833 1.457c.345 0 .625.28.625.625v15.833a.627.627 0 0 1-.962.527l-1.619-1.034l-1.578 1.03a.63.63 0 0 1-.678.004L10 17.406l-1.622 1.036a.63.63 0 0 1-.678-.003l-1.578-1.03l-1.62 1.033a.626.626 0 0 1-.96-.527V2.082c0-.345.28-.625.625-.625zM4.791 16.774l.997-.635l.08-.043a.63.63 0 0 1 .598.046l1.579 1.029l1.618-1.032l.08-.043a.63.63 0 0 1 .593.043l1.617 1.032l1.58-1.03l.08-.043a.63.63 0 0 1 .598.04l.997.636V2.707H4.791z'/%3E%3Cpath fill='%233e2723' d='M13.333 5.207a.625.625 0 0 1 0 1.25H6.666a.625.625 0 1 1 0-1.25zm0 2.917a.625.625 0 0 1 0 1.25H6.666a.625.625 0 1 1 0-1.25zm-2.5 2.917a.625.625 0 0 1 0 1.25H6.666a.625.625 0 1 1 0-1.25z'/%3E%3C/svg%3E");
+}
+
+.tab-active .receipt {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%233e2723' d='M15.833 1.457c.345 0 .625.28.625.625v15.833a.627.627 0 0 1-.962.527l-1.619-1.034l-1.578 1.03a.63.63 0 0 1-.678.004L10 17.406l-1.622 1.036a.63.63 0 0 1-.678-.003l-1.578-1.03l-1.62 1.033a.626.626 0 0 1-.96-.527V2.082c0-.345.28-.625.625-.625zM4.791 16.774l.997-.635l.08-.043a.63.63 0 0 1 .598.046l1.579 1.029l1.618-1.032l.08-.043a.63.63 0 0 1 .593.043l1.617 1.032l1.58-1.03l.08-.043a.63.63 0 0 1 .598.04l.997.636V2.707H4.791z'/%3E%3Cpath fill='%233e2723' d='M13.333 5.207a.625.625 0 0 1 0 1.25H6.666a.625.625 0 1 1 0-1.25zm0 2.917a.625.625 0 0 1 0 1.25H6.666a.625.625 0 1 1 0-1.25zm-2.5 2.917a.625.625 0 0 1 0 1.25H6.666a.625.625 0 1 1 0-1.25z'/%3E%3C/svg%3E");
+}
+
+

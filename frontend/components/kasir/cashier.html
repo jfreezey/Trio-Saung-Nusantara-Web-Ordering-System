@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kasir | Trio Saung Nusantara</title>
+
+    <link rel="stylesheet" href="/frontend/css/variable.css">
+    <link rel="stylesheet" href="/frontend/css/Admin/admin.css">
+    <link rel="stylesheet" href="/frontend/css/Admin/menu.css">
+    <link rel="stylesheet" href="/frontend/css/Kasir/kasir.css">
+</head>
+<body>
+
+    <!-- header -->
+    <div class="header">
+        <button class="burger-menu" id="burgerToggle" aria-label="Toggle Sidebar">
+            <span class="burger"></span>
+        </button>
+
+        <div class="logo">
+            <img src="../../assets/images/logo/bulat.png" alt="logo Trio Saung Nusantara" class="logo">
+        </div>
+
+        <div class="title">
+            <h1>Trio Saung Nusantara</h1>
+        </div>
+
+        <button class="btn-logout">
+            <span class="icon-logout"></span>
+            <span>Logout</span>
+        </button>
+    </div>
+
+    <!-- lapis 2: acc-card + welcome -->
+    <div class="welcome">
+        <!-- bagian kiri -->
+        <section class="acc-card">
+            <span class="profile" id="profileAvatar"></span>
+            <h3 id="profileName">Kasir Saung</h3>
+            <p id="profileEmail">kasir@saung.com</p>
+        </section>
+
+        <!-- bagian kanan: salam + notif badge -->
+        <section class="welcome-content">
+            <div class="kasir-welcome-row">
+                <div>
+                    <h1 class="salam">Selamat Datang, Kasir!</h1>
+                    <p class="sub-salam">Pantau penjualan, tagihan meja, dan pesanan hari ini.</p>
+                </div>
+
+                <!-- notifikasi pesanan baru -->
+                <div class="notif-badge" id="notifBadge" hidden>
+                    <span class="notif-dot" id="notifDot"></span>
+                    <span class="notif-text" id="notifText">Pesanan Baru Masuk!</span>
+                    <span class="notif-meja" id="notifMeja"></span>
+                    <button class="notif-close" id="notifClose" aria-label="Tutup">&times;</button>
+                </div>
+            </div>
+
+            <!-- 3 kartu ringkasan -->
+            <section class="card-list">
+                <div class="card-content">
+                    <div class="icon-card">
+                        <span class="pendapatan"></span>
+                    </div>
+                    <div class="label">
+                        <h3 class="subtitle">Total Penjualan Hari Ini</h3>
+                        <h3 class="nilai" id="totalPenjualan">Rp 0</h3>
+                    </div>
+                </div>
+
+                <div class="card-content">
+                    <div class="icon-card">
+                        <span class="pemesanan"></span>
+                    </div>
+                    <div class="label">
+                        <h3 class="subtitle">Meja Belum Dibayar</h3>
+                        <h3 class="nilai" id="mejaBelumBayar">0 Meja</h3>
+                    </div>
+                </div>
+
+                <div class="card-content">
+                    <div class="icon-card">
+                        <span class="menu"></span>
+                    </div>
+                    <div class="label">
+                        <h3 class="subtitle">Total Order Masuk</h3>
+                        <h3 class="nilai" id="totalOrder">0 Pesanan</h3>
+                    </div>
+                </div>
+            </section>
+        </section>
+    </div>
+
+    <!-- lapis 3: tab-bar + konten utama -->
+    <div class="lapis3">
+        <div class="tab-bar">
+            <button class="tab-active">
+                <a href="cashier.html">
+                    <span class="dashboard"></span>
+                    <span>Dashboard</span>
+                </a>
+            </button>
+
+            <button class="tab">
+                <a href="antrian.html">
+                    <span class="icon-antrian"></span>
+                    <span>Antrean Pesanan</span>
+                </a>
+            </button>
+
+            <button class="tab">
+                <a href="ketersediaan.html">
+                    <span class="icon-menu"></span>
+                    <span>Ketersediaan Menu</span>
+                </a>
+            </button>
+
+            <button class="tab">
+                <a href="riwayat.html">
+                    <span class="receipt"></span>
+                    <span>Riwayat Transaksi</span>
+                </a>
+            </button>
+        </div>
+
+        <div class="main-content kasir-main">
+            <h2 class="kasir-section-title">Daftar Meja &amp; Status Tagihan</h2>
+
+            <!-- error box -->
+            <p id="cashier-error" role="alert" class="kasir-error" hidden></p>
+
+            <!-- grid meja -->
+            <div class="meja-grid" id="mejaGrid" aria-live="polite">
+                <!-- dirender oleh kasir.js -->
+            </div>
+        </div>
+    </div>
+
+    <!-- popup lihat rincian -->
+    <div class="popup-modal" id="modalRincian" aria-hidden="true">
+        <div class="modal-card kasir-modal-card" role="dialog" aria-modal="true" aria-labelledby="rincianTitle">
+            <div class="kasir-modal-header">
+                <div>
+                    <h2 id="rincianTitle">Rincian Pesanan</h2>
+                    <p class="kasir-modal-sub" id="rincianMeja"></p>
+                </div>
+                <button type="button" class="kasir-close-x" id="closeRincianBtn"
+                        aria-label="Tutup">&times;</button>
+            </div>
+
+            <ul class="kasir-items-list" id="rincianItems"></ul>
+
+            <div class="kasir-modal-footer">
+                <div class="kasir-grand-total">
+                    <span>Total Tagihan</span>
+                    <strong id="rincianTotal">Rp 0</strong>
+                </div>
+                <button type="button" class="btn-tutup-modal" id="closeRincianFooter">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- popup modal bayar -->
+    <div class="popup-modal" id="modalBayar" aria-hidden="true">
+        <div class="modal-card kasir-modal-card" role="dialog" aria-modal="true" aria-labelledby="bayarTitle">
+            <div class="kasir-modal-header">
+                <div>
+                    <h2 id="bayarTitle">Proses Pembayaran</h2>
+                    <p class="kasir-modal-sub" id="bayarMeja"></p>
+                </div>
+                <button type="button" class="kasir-close-x" id="closeBayarBtn"
+                        aria-label="Tutup">&times;</button>
+            </div>
+
+            <!-- struk ringkas -->
+            <ul class="kasir-items-list" id="bayarItems"></ul>
+
+            <div class="kasir-struk-footer">
+                <div class="kasir-grand-total">
+                    <span>Total Tagihan</span>
+                    <strong id="bayarTotal">Rp 0</strong>
+                </div>
+            </div>
+
+            <!-- pilih metode bayar -->
+            <div class="kasir-metode-wrap">
+                <label class="kasir-metode-label">Metode Pembayaran</label>
+                <div class="kasir-metode-group" id="metodeGroup">
+                    <button type="button" class="metode-btn is-active" data-value="cash">
+                        Tunai
+                    </button>
+                    <button type="button" class="metode-btn" data-value="qris">
+                        QRIS
+                    </button>
+                    <button type="button" class="metode-btn" data-value="debit">
+                        Debit / CC
+                    </button>
+                </div>
+            </div>
+
+            <div class="kasir-modal-footer">
+                <button type="button" class="btn-tutup-modal btn-batal"
+                        id="closeBayarFooter">Batal</button>
+                <button type="button" class="btn-proses-bayar" id="confirmBayarBtn">
+                    Bayar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/frontend/js/api.js"></script>
+    <script src="/frontend/js/Admin/admin.js"></script>
+    <script src="/frontend/js/Kasir/kasir.js"></script>
+</body>
+</html>
