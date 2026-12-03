@@ -45,7 +45,7 @@
     gap: 12px;
 }
 
-/* kartu item antrean (sesuai desain baris horizontal) */
+/* kartu item antrean */
 .antrian-card {
     display: flex;
     align-items: center;
@@ -171,7 +171,7 @@
     margin: 0;
 }
 
-/* container detail pesanan saat dipilih */
+/* konten detail pesanan */
 .antrian-detail-content {
     width: 100%;
     align-self: flex-start;
@@ -211,7 +211,7 @@
 }
 
 .antrian-card.is-selected {
-    border-color: #1a4d2e; /* Warna hijau primary */
+    border-color: var(--primary-green);
 }
 
 .badge-meja {
@@ -312,9 +312,7 @@
     opacity: 0.9;
 }
 
-/* === TAMBAHAN UNTUK PANEL KANAN (SESUAI SCREENSHOT) === */
-
-/* Header di dalam detail */
+/* detail header */
 .detail-top-header {
     display: flex;
     justify-content: space-between;

@@ -34,4 +34,7 @@
     /* button */
     --green-hover-btn: #122D21;
 
+    /* button habis (ketersediaan menu kasir) */
+    --bg-habis: #FFEDED;
+    --border-habis: #DC8383;
 }
