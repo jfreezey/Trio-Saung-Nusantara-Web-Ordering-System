@@ -22,6 +22,43 @@
     margin-top: 32px;
 }
 
+/* tersembunyi sepenuhnya saat tidak ada pesanan baru */
+.notif-badge[hidden] {
+    display: none;
+}
+
+/* masuk dari kanan */
+.notif-badge.is-entering {
+    animation: notif-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* keluar ke kanan */
+.notif-badge.is-leaving {
+    animation: notif-out 0.26s cubic-bezier(0.55, 0, 0.68, 0.19) both;
+}
+
+@keyframes notif-in {
+    from {
+        opacity: 0;
+        transform: translateX(120%);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes notif-out {
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateX(120%);
+    }
+}
+
 .notif-dot {
     width: 10px;
     height: 10px;
@@ -74,10 +111,10 @@
     border-radius: var(--rad-small);
 }
 
-/* grid meja 3 kolom */
+/* grid meja 3 kolom — lebar terbagi rata, tidak melebar oleh konten panjang */
 .meja-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
 }
 
@@ -92,6 +129,7 @@
     gap: 10px;
     box-shadow: var(--shadow-card);
     min-height: 160px;
+    min-width: 0;
 }
 
 /* header card meja */
@@ -99,6 +137,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
 }
 
 .meja-card-header h3 {
@@ -107,6 +147,8 @@
     font-weight: 700;
     color: var(--bg-brown);
     margin: 0;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 /* badge tersedia */
@@ -165,7 +207,8 @@
 .meja-item-row {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
+    gap: 8px;
     font-family: var(--font-sans);
     font-size: 12px;
     color: var(--bg-brown);
@@ -176,15 +219,18 @@
 
 .meja-item-name {
     flex: 1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    padding-right: 8px;
+    min-width: 0;
+    /* nama menu panjang dibungkus ke baris baru, bukan dipotong */
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    line-height: 1.35;
 }
 
 .meja-item-price {
     font-weight: 600;
     white-space: nowrap;
+    flex-shrink: 0;
 }
 
 /* total tagihan meja */
@@ -515,13 +561,13 @@
 /* responsive */
 @media (max-width: 1024px) {
     .meja-grid {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
 @media (max-width: 600px) {
     .meja-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .kasir-welcome-row {

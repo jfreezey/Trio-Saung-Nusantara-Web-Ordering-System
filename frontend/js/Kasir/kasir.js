@@ -1,5 +1,5 @@
-let lastKnownSessionIds = new Set(); // id sesi terbuka yang sudah diketahui
 let pollTimer = null;
+let orderPollTimer = null;           // polling notifikasi pesanan baru
 let currentSessionId = null;         // sesi yang sedang dibuka modal bayar
 let currentPaymentKey = null;        // uuid idempotensi per transaksi bayar
 let currentTotal = 0;                // total tagihan yang sedang diproses
@@ -90,20 +90,113 @@ document.addEventListener("click", (e) => {
     }
 });
 
-// notifikasi
+// notifikasi pesanan baru
 const notifBadge = document.getElementById("notifBadge");
 const notifMeja = document.getElementById("notifMeja");
+const notifText = document.getElementById("notifText");
 const notifClose = document.getElementById("notifClose");
 
-function showNotif(tableLabel) {
-    if (!notifBadge || !notifMeja) return;
-    notifMeja.textContent = `· ${tableLabel}`;
-    notifBadge.hidden = false;
+const NOTIF_DISPLAY_MS = 3500;  // lama tiap notifikasi tampil
+const NOTIF_GAP_MS = 300;       // jeda sebelum notifikasi berikutnya
+const NOTIF_EXIT_MS = 260;      // durasi animasi keluar
+
+let notifQueue = [];            // antrean label meja yang menunggu ditampilkan
+let notifActive = false;
+let notifTimer = null;
+let notifExitTimer = null;
+
+// waktu server terakhir untuk polling pesanan baru
+let lastOrderServerTime = null;
+// id pesanan yang sudah pernah memicu notifikasi (cegah notifikasi berulang)
+const notifiedOrderIds = new Set();
+
+function enqueueNotif(tableLabel) {
+    notifQueue.push(tableLabel);
+    if (!notifActive) showNextNotif();
 }
 
-notifClose?.addEventListener("click", () => {
-    if (notifBadge) notifBadge.hidden = true;
-});
+function showNextNotif() {
+    if (!notifBadge || !notifMeja) return;
+
+    if (notifQueue.length === 0) {
+        notifActive = false;
+        return;
+    }
+
+    const label = notifQueue.shift();
+    notifActive = true;
+
+    notifMeja.textContent = `· ${label}`;
+    if (notifText) notifText.textContent = "Pesanan Baru Masuk!";
+
+    notifBadge.hidden = false;
+    notifBadge.classList.remove("is-leaving");
+    // mulai ulang animasi masuk
+    notifBadge.classList.remove("is-entering");
+    void notifBadge.offsetWidth;
+    notifBadge.classList.add("is-entering");
+
+    clearTimeout(notifTimer);
+    notifTimer = setTimeout(() => hideNotif(false), NOTIF_DISPLAY_MS);
+}
+
+function hideNotif(clearQueue) {
+    if (!notifBadge) return;
+
+    if (clearQueue) notifQueue = [];
+    clearTimeout(notifTimer);
+    clearTimeout(notifExitTimer);
+
+    notifBadge.classList.remove("is-entering");
+    notifBadge.classList.add("is-leaving");
+
+    notifExitTimer = setTimeout(() => {
+        notifBadge.hidden = true;
+        notifBadge.classList.remove("is-leaving");
+        notifActive = false;
+
+        if (notifQueue.length > 0) {
+            setTimeout(showNextNotif, NOTIF_GAP_MS);
+        }
+    }, NOTIF_EXIT_MS);
+}
+
+notifClose?.addEventListener("click", () => hideNotif(true));
+
+// Pantau pesanan baru lewat /cashier/orders/new.
+// Panggilan pertama hanya dipakai sebagai baseline (pesanan lama tidak
+// memicu notifikasi), panggilan berikutnya memunculkan notifikasi meja.
+async function pollNewOrders() {
+    if (typeof getNewOrders !== "function") return;
+
+    try {
+        const data = await getNewOrders(lastOrderServerTime);
+        const serverTime = data?.server_time || null;
+        const orders = Array.isArray(data?.orders) ? data.orders : [];
+
+        if (lastOrderServerTime) {
+            const seenTables = new Set();
+            orders.forEach((order) => {
+                // cegah notifikasi ganda: satu pesanan hanya diberitakan sekali
+                if (!order?.id || notifiedOrderIds.has(order.id)) return;
+                notifiedOrderIds.add(order.id);
+
+                const tableNumber = order.table_number ?? order.table?.table_number;
+                const key = String(tableNumber ?? order.session_id ?? order.order_code);
+
+                // satu notifikasi per meja pada satu batch
+                if (seenTables.has(key)) return;
+                seenTables.add(key);
+
+                enqueueNotif(`Meja ${padNomor(tableNumber ?? "?")}`);
+            });
+        }
+
+        if (serverTime) lastOrderServerTime = serverTime;
+    } catch (_) {
+        // polling berikutnya akan mencoba lagi
+    }
+}
 
 // render profil
 function renderProfile(user) {
@@ -532,14 +625,6 @@ async function loadDashboard() {
         );
         const sessionDetailsById = new Map(detailEntries);
 
-        // deteksi sesi baru untuk notifikasi
-        const newTables = openTables.filter((t) => !lastKnownSessionIds.has(t.open_session_id));
-        if (newTables.length > 0 && lastKnownSessionIds.size > 0) {
-            const newest = newTables[newTables.length - 1];
-            showNotif(`Meja ${padNomor(newest.table_number)}`);
-        }
-        lastKnownSessionIds = new Set(openTables.map((t) => t.open_session_id));
-
         renderSummary(summary);
         renderMejaGrid(tables, sessionDetailsById);
     } catch (err) {
@@ -575,9 +660,15 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (document.getElementById("mejaGrid")) {
         await loadDashboard();
+        // baseline: pesanan yang sudah ada tidak memicu notifikasi
+        await pollNewOrders();
+        orderPollTimer = setInterval(pollNewOrders, 5000);
     }
 });
 
 window.addEventListener("beforeunload", () => {
     if (pollTimer) clearTimeout(pollTimer);
+    if (orderPollTimer) clearInterval(orderPollTimer);
+    clearTimeout(notifTimer);
+    clearTimeout(notifExitTimer);
 });
