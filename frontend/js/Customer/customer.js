@@ -106,8 +106,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             price: Number(menu.price),
             category: menu.category_name || "",
             image: apiImageUrl(menu.image_url),
-            hasSpicyLevel: false,
-            isRecommended: false
+            hasSpicyLevel: Boolean(menu.has_spicy_level),
+            isRecommended: Boolean(menu.is_recommended)
         }));
     } catch (error) {
         if (menuList) menuList.textContent = error.message;

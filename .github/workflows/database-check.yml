@@ -7,6 +7,9 @@ permissions:
 jobs:
   database:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        scenario: [fresh, upgrade]
     services:
       postgres:
         image: postgres:17
@@ -36,12 +39,17 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt
-      - run: python -m compileall -q scripts
+      - run: python -m compileall -q scripts backend/app
       - run: python scripts/db.py check
+      - if: matrix.scenario == 'upgrade'
+        run: python scripts/ci_database.py prepare-upgrade
       - run: python scripts/db.py migrate
       - run: python scripts/db.py migrate
       - run: python scripts/db.py seed
       - run: python scripts/db.py seed
+      - run: python scripts/db.py status
       - run: python scripts/db.py verify
       - run: python scripts/db.py test-constraints
-
+      - run: python scripts/ci_database.py test-role
+      - if: matrix.scenario == 'upgrade'
+        run: python scripts/ci_database.py assert-upgrade

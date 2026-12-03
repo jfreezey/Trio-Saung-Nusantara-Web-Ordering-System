@@ -87,7 +87,7 @@ document.addEventListener("DOMContentLoaded", () => {
             menuDescription: menu.description || "",
             menuImage: apiImageUrl(menu.image_url),
             isAvailable: menu.is_available,
-            isRecommended: false,
+            isRecommended: Boolean(menu.is_recommended),
             hasSpicyLevel: Boolean(menu.has_spicy_level)
         };
     }
@@ -306,7 +306,8 @@ document.addEventListener("DOMContentLoaded", () => {
             price: harga,
             category_id: categoryInput.value,
             is_available: availableInput ? availableInput.checked : true,
-            has_spicy_level: Boolean(spiceInput?.checked)
+            has_spicy_level: Boolean(spiceInput?.checked),
+            is_recommended: Boolean(recommendedInput?.checked)
         };
 
         if (!payload.category_id) {

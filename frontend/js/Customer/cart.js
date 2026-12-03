@@ -205,6 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
             items: items.map(item => ({
                 menu_id: item.id,
                 quantity: item.qty,
+                spicy_level_code: ({ "Tidak Pedas": "none", "Sedang": "medium", "Pedas": "hot" })[item.spicyLevel] || null,
                 notes: [
                     item.spicyLevel ? `Pedas: ${item.spicyLevel}` : "",
                     item.note || ""

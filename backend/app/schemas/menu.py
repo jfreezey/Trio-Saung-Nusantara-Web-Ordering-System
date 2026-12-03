@@ -10,6 +10,8 @@ class MenuCreate(BaseModel):
     price: int = Field(ge=0, le=100_000_000)
     category_id: UUID
     is_available: bool = True
+    has_spicy_level: bool = False
+    is_recommended: bool = False
 
 
 class MenuUpdate(MenuCreate):
