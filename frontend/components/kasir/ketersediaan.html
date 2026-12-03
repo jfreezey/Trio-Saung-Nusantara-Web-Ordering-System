@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ketersediaan Menu | Trio Saung Nusantara</title>
+
+    <link rel="stylesheet" href="/frontend/css/variable.css">
+    <link rel="stylesheet" href="/frontend/css/Admin/admin.css">
+    <link rel="stylesheet" href="/frontend/css/Admin/menu.css">
+    <link rel="stylesheet" href="/frontend/css/Kasir/kasir.css">
+
+    <link rel="stylesheet" href="/frontend/css/Kasir/status.css">
+</head>
+<body>
+    <!-- header logo & nama resto & logout -->
+    <div class="header">
+        <button class="burger-menu" id="burgerToggle" aria-label="Toggle Sidebar">
+            <span class="burger"></span>
+        </button>
+        
+        <div class="logo">
+            <img src="../../assets/images/logo/bulat.png" alt="logo Trio Saung Nusantara" class="logo">
+        </div>
+
+        <div class="title">
+            <h1>Trio Saung Nusantara</h1>
+        </div>
+        
+        <button class="btn-logout">
+            <span class="icon-logout"></span>
+            <span>Logout</span>
+        </button>
+    </div>
+
+    <!-- lapis 2: welcome area -->
+    <div class="welcome">
+        <!-- bagian kiri: profil -->
+        <section class="acc-card">
+            <span class="profile" id="profileAvatar"></span>
+            <h3 id="profileName">Kasir Saung</h3>
+            <p id="profileEmail">kasir@saung.com</p>
+        </section>
+
+        <!-- bagian kanan: judul, search & filter -->
+        <section class="welcome-content">
+            <!-- Judul Halaman -->
+            <div class="sub-header">
+                <div class="teks">
+                    <h1 class="salam">Kontrol Ketersediaan Stok Menu</h1>
+                    <p class="sub-salam">Ubah status ketersediaan secara langsung.</p>
+                </div>
+            </div>
+            
+            <!-- search bar -->
+            <div class="search-bar">
+                <span class="icon-search"></span>
+                <input type="search" id="menuSearch" placeholder="Cari nama makanan...">
+                <button class="clear" type="button" aria-label="Hapus pencarian" hidden>×</button>
+            </div>
+
+            <!-- filter button category (dirender otomatis oleh status.js) -->
+            <div class="category-filter" id="categoryFilter">
+                <!-- JS -->
+            </div>
+        </section>
+    </div>
+
+    <!-- lapis 3: Tab bar & Konten Utama -->
+    <div class="lapis3">
+        <div class="tab-bar">
+            <button class="tab">
+                <a href="cashier.html">
+                    <span class="dashboard"></span>
+                    <span>Dashboard</span>
+                </a>
+            </button>
+
+            <button class="tab">
+                <a href="antrian.html">
+                    <span class="icon-antrian"></span>
+                    <span>Antrean Pesanan</span>
+                </a>
+            </button>
+
+            <button class="tab-active">
+                <a href="ketersediaan.html">
+                    <span class="icon-menu"></span>
+                    <span>Status Menu</span>
+                </a>
+            </button>
+
+            <button class="tab">
+                <a href="riwayat.html">
+                    <span class="receipt"></span>
+                    <span>Riwayat Transaksi</span>
+                </a>
+            </button>
+        </div>
+
+        <!-- isi konten -->
+        <div class="main-content">
+            <div class="menu-grid" id="menuGrid">
+                <!-- JS -->
+            </div>
+        </div>
+    </div>
+
+    <script src="/frontend/js/api.js"></script>
+    <script src="/frontend/js/Kasir/kasir.js"></script>
+    <script src="/frontend/js/Kasir/status.js"></script>
+</body>
+</html> 

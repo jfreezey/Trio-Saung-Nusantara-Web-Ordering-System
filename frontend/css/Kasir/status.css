@@ -1,0 +1,110 @@
+/* Layout Grid untuk Card Menu */
+.menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+    width: 100%;
+}
+
+/* Card Menu */
+.menu-card {
+    background-color: var(--white);
+    border-radius: var(--rad-medium);
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border: 1.5px solid var(--bg-brown);
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 8px rgba(62, 39, 35, 0.04);
+}
+
+.menu-card:hover {
+    box-shadow: 0 4px 12px rgba(62, 39, 35, 0.08);
+}
+
+/* Kondisi jika menu HABIS (Border & Bg jadi merah muda) */
+.menu-card.is-habis {
+    background-color: var(--bg-habis);
+    border-color: var(--border-habis);
+}
+
+/* Kiri: Gambar + Info */
+.menu-card-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+
+.menu-card-img {
+    width: 56px;
+    height: 56px;
+    border-radius: var(--rad-small);
+    background-color: #D9D9D9;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.menu-card-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.menu-card-name {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--bg-brown);
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.menu-card-price {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--bg-gold);
+    margin: 0;
+}
+
+/* Kanan: Tombol Toggle */
+.btn-toggle-status {
+    padding: 8px 16px;
+    border-radius: var(--rad-small);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.2s ease;
+    min-width: 80px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+/* Tombol Tersedia (Hijau) */
+.btn-toggle-status.tersedia {
+    background-color: var(--tersedia);
+    color: var(--white);
+}
+
+.btn-toggle-status.tersedia:hover {
+    background-color: var(--green-hover-btn);
+}
+
+/* Tombol Habis (Merah) */
+.btn-toggle-status.habis {
+    background-color: var(--bg-taksedia);
+    color: var(--warning);
+    border-color: var(--warning);
+}
+
+.btn-toggle-status.habis:hover {
+    background-color: var(--warning);
+    color: var(--white);
+}
