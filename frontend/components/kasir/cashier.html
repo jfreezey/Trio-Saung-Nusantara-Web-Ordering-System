@@ -104,13 +104,6 @@
             </button>
 
             <button class="tab">
-                <a href="antrian.html">
-                    <span class="icon-antrian"></span>
-                    <span>Antrean Pesanan</span>
-                </a>
-            </button>
-
-            <button class="tab">
                 <a href="ketersediaan.html">
                     <span class="icon-menu"></span>
                     <span>Status Menu</span>
@@ -146,26 +139,25 @@
                     <h2 id="rincianTitle">Rincian Pesanan</h2>
                     <p class="kasir-modal-sub" id="rincianMeja"></p>
                 </div>
-                <button type="button" class="kasir-close-x" id="closeRincianBtn"
-                        aria-label="Tutup">&times;</button>
+                <button type="button" class="kasir-close-x" id="closeRincianBtn" aria-label="Tutup">&times;</button>
             </div>
 
             <ul class="kasir-items-list" id="rincianItems"></ul>
 
+            <!-- total tagihan -->
+            <div class="kasir-grand-total">
+                <span>Total Tagihan</span>
+                <strong id="rincianTotal">Rp 0</strong>
+            </div>
+
+            <!-- tombol aksi bawah -->
             <div class="kasir-modal-footer">
-                <div class="kasir-grand-total">
-                    <span>Total Tagihan</span>
-                    <strong id="rincianTotal">Rp 0</strong>
-                </div>
-                <div style="display:flex; gap:8px;">
-                    <button type="button" class="btn-tutup-modal" id="cancelSessionFromRincianBtn"
-                            style="background:#fee2e2; color:#b42318; border:1px solid #fca5a5;" hidden>
-                        Batalkan Sesi
-                    </button>
-                    <button type="button" class="btn-tutup-modal" id="closeRincianFooter">
-                        Tutup
-                    </button>
-                </div>
+                <button type="button" class="btn-tutup-modal" id="closeRincianFooter">
+                    Tutup
+                </button>
+                <button type="button" class="btn-lanjut-bayar" id="lanjutBayarFromRincianBtn">
+                    Lanjut Bayar
+                </button>
             </div>
         </div>
     </div>
@@ -178,18 +170,15 @@
                     <h2 id="bayarTitle">Proses Pembayaran</h2>
                     <p class="kasir-modal-sub" id="bayarMeja"></p>
                 </div>
-                <button type="button" class="kasir-close-x" id="closeBayarBtn"
-                        aria-label="Tutup">&times;</button>
+                <button type="button" class="kasir-close-x" id="closeBayarBtn" aria-label="Tutup">&times;</button>
             </div>
 
             <!-- struk ringkas -->
             <ul class="kasir-items-list" id="bayarItems"></ul>
 
-            <div class="kasir-struk-footer">
-                <div class="kasir-grand-total">
-                    <span>Total Tagihan</span>
-                    <strong id="bayarTotal">Rp 0</strong>
-                </div>
+            <div class="kasir-grand-total">
+                <span>Total Tagihan</span>
+                <strong id="bayarTotal">Rp 0</strong>
             </div>
 
             <!-- pilih metode bayar -->
@@ -208,50 +197,33 @@
                 </div>
             </div>
 
-            <!-- input uang diterima (khusus tunai) -->
-            <div class="kasir-metode-wrap" id="cashInputWrap">
-                <label class="kasir-metode-label" for="cashReceivedInput">Uang Diterima (Tunai)</label>
-                <input
-                    type="text"
-                    inputmode="numeric"
-                    id="cashReceivedInput"
-                    placeholder="Masukkan nominal uang diterima"
-                    autocomplete="off"
-                    style="width:100%; padding:10px 12px; border:1px solid #d5c7b8; border-radius:10px; font-size:14px; box-sizing:border-box;"
-                >
-                <p id="cashChangeDisplay" style="margin:6px 0 0; font-size:13px; color:#5a4634;">Kembalian: Rp 0</p>
-            </div>
-
             <div class="kasir-modal-footer">
-                <button type="button" class="btn-tutup-modal btn-batal"
-                        id="closeBayarFooter">Batal</button>
-                <button type="button" class="btn-proses-bayar" id="confirmBayarBtn">
+                <button type="button" class="btn-tutup-modal" id="closeBayarFooter">Batal</button>
+                <button type="button" class="btn-lanjut-bayar" id="confirmBayarBtn">
                     Bayar
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- popup konfirmasi hapus item / batalkan sesi -->
-    <div class="popup-modal" id="modalKonfirmasiHapus" aria-hidden="true" style="z-index: 1100;">
-        <div class="modal-card kasir-modal-card" role="dialog" aria-modal="true" aria-labelledby="konfirmasiHapusTitle" style="max-width: 400px;">
+    <!-- popup konfirmasi hapus item -->
+    <div class="popup-modal" id="modalKonfirmasiHapus" aria-hidden="true">
+        <div class="modal-card kasir-modal-card kasir-modal-confirm" role="dialog" aria-modal="true" aria-labelledby="konfirmasiHapusTitle">
             <div class="kasir-modal-header">
                 <div>
                     <h2 id="konfirmasiHapusTitle">Konfirmasi Hapus Pesanan</h2>
                     <p class="kasir-modal-sub" id="konfirmasiHapusDesc">Apakah Anda yakin ingin menghapus item ini?</p>
                 </div>
-                <button type="button" class="kasir-close-x" id="closeKonfirmasiHapusBtn"
-                        aria-label="Tutup">&times;</button>
+                <button type="button" class="kasir-close-x" id="closeKonfirmasiHapusBtn" aria-label="Tutup">&times;</button>
             </div>
 
-            <p id="konfirmasiHapusError" style="margin:8px 0 0; font-size:12px; color:#b42318;" hidden></p>
+            <p id="konfirmasiHapusError" class="kasir-confirm-error" hidden></p>
 
-            <div class="kasir-modal-footer" style="margin-top: 18px;">
-                <button type="button" class="btn-tutup-modal btn-batal" id="batalKonfirmasiHapusBtn">
+            <div class="kasir-modal-footer">
+                <button type="button" class="btn-tutup-modal" id="batalKonfirmasiHapusBtn">
                     Batal
                 </button>
-                <button type="button" class="btn-proses-bayar" id="yaKonfirmasiHapusBtn"
-                        style="background:#b42318; border-color:#b42318;">
+                <button type="button" class="btn-hapus-confirm" id="yaKonfirmasiHapusBtn">
                     Ya, Hapus
                 </button>
             </div>

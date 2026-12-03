@@ -1,10 +1,9 @@
 let lastKnownSessionIds = new Set(); // id sesi terbuka yang sudah diketahui
 let pollTimer = null;
 let currentSessionId = null;         // sesi yang sedang dibuka modal bayar
-let currentPaymentKey = null;        // UUID idempotensi per transaksi bayar
+let currentPaymentKey = null;        // uuid idempotensi per transaksi bayar
 let currentTotal = 0;                // total tagihan yang sedang diproses
 let selectedMetode = "cash";         // metode bayar yang dipilih
-
 
 function formatRupiah(value) {
     return `Rp ${Number(value || 0).toLocaleString("id-ID")}`;
@@ -53,7 +52,7 @@ function clearError() {
     box.hidden = true;
 }
 
-// sidebar & logout (dipakai semua halaman kasir)
+// sidebar & logout
 const burgerToggle = document.getElementById("burgerToggle");
 const tabBar = document.querySelector(".tab-bar");
 
@@ -114,7 +113,7 @@ function renderProfile(user) {
 
     if (!user) return;
 
-    const displayName = user.name || user.full_name || user.username || "Kasir";
+    const displayName = user.name || user.full_name || user.username || "";
     if (nameEl) nameEl.textContent = displayName;
     if (emailEl) emailEl.textContent = user.email || "";
 
@@ -131,7 +130,7 @@ function renderProfile(user) {
     }
 }
 
-// render 3 card dari GET /api/cashier/summary
+// render 3 card ringkasan
 function renderSummary(summary) {
     const elPenjualan = document.getElementById("totalPenjualan");
     const elBelumBayar = document.getElementById("mejaBelumBayar");
@@ -142,7 +141,7 @@ function renderSummary(summary) {
     if (elTotalOrder) elTotalOrder.textContent = `${summary?.today_orders ?? 0} Pesanan`;
 }
 
-// render grid meja dari GET /api/cashier/tables + detail sesi terbuka
+// render grid meja
 function renderMejaGrid(tables, sessionDetailsById) {
     const grid = document.getElementById("mejaGrid");
     if (!grid) return;
@@ -164,7 +163,7 @@ function renderMejaGrid(tables, sessionDetailsById) {
         const card = document.createElement("div");
         card.className = "meja-card";
 
-        // header
+        // header card
         const header = document.createElement("div");
         header.className = "meja-card-header";
 
@@ -248,6 +247,7 @@ function renderMejaGrid(tables, sessionDetailsById) {
     });
 }
 
+// render daftar item ke dalam modal
 function renderItemListInto(ulEl, detail, { editable = false } = {}) {
     if (!ulEl) return;
     ulEl.innerHTML = "";
@@ -255,7 +255,8 @@ function renderItemListInto(ulEl, detail, { editable = false } = {}) {
     const items = flattenSessionItems(detail);
     if (items.length === 0) {
         const emptyLi = document.createElement("li");
-        emptyLi.innerHTML = `<span style="color:#777;">Semua item sudah dihapus. Klik "Batalkan Sesi" untuk mengosongkan meja.</span><span></span>`;
+        emptyLi.style.justifyContent = "center";
+        emptyLi.innerHTML = `<span style="color:var(--light-brown); font-style:italic;">Semua item sudah dihapus.</span>`;
         ulEl.appendChild(emptyLi);
         return;
     }
@@ -265,38 +266,25 @@ function renderItemListInto(ulEl, detail, { editable = false } = {}) {
         const spicy = item.spicy_label_snapshot ? ` (${item.spicy_label_snapshot})` : "";
         const sub = item.subtotal ?? (item.unit_price * item.quantity);
 
-        const left = document.createElement("span");
-        left.textContent = `${item.quantity}× ${item.menu_name}${spicy}`;
+        // kiri: nama menu dan jumlah
+        const left = document.createElement("div");
+        left.className = "item-info-left";
+        left.textContent = `${item.quantity}x ${item.menu_name}${spicy}`;
 
-        const right = document.createElement("span");
-        right.style.display = "inline-flex";
-        right.style.alignItems = "center";
-        right.style.gap = "8px";
+        // kanan: harga dan tombol batalkan
+        const right = document.createElement("div");
+        right.className = "item-info-right";
 
         const priceSpan = document.createElement("span");
+        priceSpan.className = "item-price";
         priceSpan.textContent = formatRupiah(sub);
         right.appendChild(priceSpan);
 
         if (editable) {
-            if (item.quantity > 1) {
-                const btnMinus = document.createElement("button");
-                btnMinus.type = "button";
-                btnMinus.textContent = "−1";
-                btnMinus.title = `Kurangi 1 porsi ${item.menu_name}`;
-                btnMinus.style.cssText =
-                    "padding:2px 8px; font-size:12px; border:1px solid #d5c7b8; background:#fff; color:#5a4634; border-radius:6px; cursor:pointer;";
-                btnMinus.addEventListener("click", () =>
-                    handleAdjustItemInRincian(detail.id, item, item.quantity - 1)
-                );
-                right.appendChild(btnMinus);
-            }
-
             const btnDel = document.createElement("button");
             btnDel.type = "button";
-            btnDel.textContent = "Hapus";
-            btnDel.title = `Hapus ${item.menu_name}`;
-            btnDel.style.cssText =
-                "padding:2px 8px; font-size:12px; border:1px solid #fca5a5; background:#fee2e2; color:#b42318; border-radius:6px; cursor:pointer;";
+            btnDel.className = "btn-batalkan-item";
+            btnDel.textContent = "Batalkan";
             btnDel.addEventListener("click", () =>
                 handleAdjustItemInRincian(detail.id, item, 0)
             );
@@ -307,27 +295,16 @@ function renderItemListInto(ulEl, detail, { editable = false } = {}) {
         li.appendChild(right);
         ulEl.appendChild(li);
     });
-
-    if (Number(detail?.tax_amount || 0) > 0) {
-        const pct = Math.round(Number(detail.tax_rate || 0) * 100);
-        const liSub = document.createElement("li");
-        liSub.innerHTML = `<span>Subtotal</span><span>${formatRupiah(detail.subtotal)}</span>`;
-        ulEl.appendChild(liSub);
-
-        const liTax = document.createElement("li");
-        liTax.innerHTML = `<span>Pajak (${pct}%)</span><span>${formatRupiah(detail.tax_amount)}</span>`;
-        ulEl.appendChild(liTax);
-    }
 }
 
-// popup modal lihat rincian (bisa kurangi/hapus item untuk konfirmasi sebelum bayar)
+// popup modal lihat rincian
 const modalRincian = document.getElementById("modalRincian");
 const rincianMeja = document.getElementById("rincianMeja");
 const rincianItems = document.getElementById("rincianItems");
 const rincianTotal = document.getElementById("rincianTotal");
 const closeRincianBtn = document.getElementById("closeRincianBtn");
 const closeRincianFooter = document.getElementById("closeRincianFooter");
-const cancelSessionFromRincianBtn = document.getElementById("cancelSessionFromRincianBtn");
+const lanjutBayarFromRincianBtn = document.getElementById("lanjutBayarFromRincianBtn");
 let currentRincianDetail = null;
 
 function refreshRincianModalContent(detail) {
@@ -336,13 +313,20 @@ function refreshRincianModalContent(detail) {
     rincianTotal.textContent = formatRupiah(detail.total);
     renderItemListInto(rincianItems, detail, { editable: true });
 
-    if (cancelSessionFromRincianBtn) {
-        const hasActiveItems = flattenSessionItems(detail).length > 0;
-        cancelSessionFromRincianBtn.hidden = hasActiveItems;
+    const hasItems = flattenSessionItems(detail).length > 0;
+    if (lanjutBayarFromRincianBtn) {
+        lanjutBayarFromRincianBtn.disabled = !hasItems;
     }
 }
 
-// popup konfirmasi hapus / batalkan sesi
+lanjutBayarFromRincianBtn?.addEventListener("click", () => {
+    if (!currentRincianDetail) return;
+    const detailSnapshot = currentRincianDetail;
+    closeRincian();
+    openModalBayar(detailSnapshot);
+});
+
+// popup konfirmasi hapus item
 const modalKonfirmasiHapus = document.getElementById("modalKonfirmasiHapus");
 const konfirmasiHapusTitle = document.getElementById("konfirmasiHapusTitle");
 const konfirmasiHapusDesc = document.getElementById("konfirmasiHapusDesc");
@@ -405,8 +389,8 @@ yaKonfirmasiHapusBtn?.addEventListener("click", async () => {
 function handleAdjustItemInRincian(sessionId, item, newQty) {
     const isDeleteAll = newQty === 0;
     const desc = isDeleteAll
-        ? `Apakah Anda yakin ingin menghapus ${item.quantity}× ${item.menu_name} dari pesanan?`
-        : `Apakah Anda yakin ingin mengurangi ${item.menu_name} dari ${item.quantity}× menjadi ${newQty}×?`;
+        ? `Apakah Anda yakin ingin menghapus ${item.quantity}x ${item.menu_name} dari pesanan?`
+        : `Apakah Anda yakin ingin mengurangi ${item.menu_name} dari ${item.quantity}x menjadi ${newQty}x?`;
 
     openKonfirmasiModal({
         title: isDeleteAll ? "Konfirmasi Hapus Pesanan" : "Konfirmasi Kurangi Pesanan",
@@ -426,26 +410,8 @@ function handleAdjustItemInRincian(sessionId, item, newQty) {
     });
 }
 
-cancelSessionFromRincianBtn?.addEventListener("click", () => {
-    if (!currentRincianDetail) return;
-    const detailSnapshot = currentRincianDetail;
-
-    openKonfirmasiModal({
-        title: "Konfirmasi Batalkan Sesi",
-        desc: `Apakah Anda yakin ingin membatalkan seluruh sesi Meja ${padNomor(detailSnapshot.table_number)}?`,
-        confirmLabel: "Ya, Batalkan Sesi",
-        onConfirm: async () => {
-            await cancelCashierSession(detailSnapshot.id, "Sesi dibatalkan oleh kasir");
-            closeRincian();
-            if (pollTimer) clearTimeout(pollTimer);
-            await loadDashboard();
-        }
-    });
-});
-
 function openModalRincian(detail) {
     if (!modalRincian || !detail) return;
-
     refreshRincianModalContent(detail);
     modalRincian.classList.add("is-open");
     modalRincian.setAttribute("aria-hidden", "false");
@@ -460,6 +426,9 @@ function closeRincian() {
 
 closeRincianBtn?.addEventListener("click", closeRincian);
 closeRincianFooter?.addEventListener("click", closeRincian);
+modalRincian?.addEventListener("click", (e) => {
+    if (e.target === modalRincian) closeRincian();
+});
 
 // popup modal bayar
 const modalBayar = document.getElementById("modalBayar");
@@ -467,43 +436,9 @@ const bayarMeja = document.getElementById("bayarMeja");
 const bayarItems = document.getElementById("bayarItems");
 const bayarTotal = document.getElementById("bayarTotal");
 const metodeGroup = document.getElementById("metodeGroup");
-const cashInputWrap = document.getElementById("cashInputWrap");
-const cashReceivedInput = document.getElementById("cashReceivedInput");
-const cashChangeDisplay = document.getElementById("cashChangeDisplay");
 const confirmBayarBtn = document.getElementById("confirmBayarBtn");
 const closeBayarBtn = document.getElementById("closeBayarBtn");
 const closeBayarFooter = document.getElementById("closeBayarFooter");
-
-function parseCashInput() {
-    const raw = (cashReceivedInput?.value || "").replace(/[^\d]/g, "");
-    return raw ? Number(raw) : null;
-}
-
-function updateCashUI() {
-    const isCash = selectedMetode === "cash";
-    if (cashInputWrap) cashInputWrap.hidden = !isCash;
-    if (!isCash || !cashChangeDisplay) return;
-
-    const received = parseCashInput();
-    if (received === null) {
-        cashChangeDisplay.textContent = "Kembalian: Rp 0";
-        cashChangeDisplay.style.color = "#5a4634";
-    } else if (received < currentTotal) {
-        cashChangeDisplay.textContent = `Kurang: ${formatRupiah(currentTotal - received)}`;
-        cashChangeDisplay.style.color = "#b42318";
-    } else {
-        cashChangeDisplay.textContent = `Kembalian: ${formatRupiah(received - currentTotal)}`;
-        cashChangeDisplay.style.color = "#1b7a3d";
-    }
-}
-
-cashReceivedInput?.addEventListener("input", () => {
-    const raw = cashReceivedInput.value.replace(/[^\d]/g, "").replace(/^0+(?=\d)/, "");
-    cashReceivedInput.value = raw === "" ? "" : Number(raw).toLocaleString("id-ID");
-    // Jika nominal berubah, buat payment_key baru agar tidak konflik fingerprint.
-    currentPaymentKey = crypto.randomUUID();
-    updateCashUI();
-});
 
 function openModalBayar(detail) {
     if (!modalBayar || !detail) return;
@@ -516,12 +451,9 @@ function openModalBayar(detail) {
     bayarTotal.textContent = formatRupiah(currentTotal);
     renderItemListInto(bayarItems, detail);
 
-    if (cashReceivedInput) cashReceivedInput.value = "";
-
     metodeGroup?.querySelectorAll(".metode-btn").forEach((btn) => {
         btn.classList.toggle("is-active", btn.dataset.value === "cash");
     });
-    updateCashUI();
 
     modalBayar.classList.add("is-open");
     modalBayar.setAttribute("aria-hidden", "false");
@@ -537,8 +469,11 @@ function closeBayar() {
 
 closeBayarBtn?.addEventListener("click", closeBayar);
 closeBayarFooter?.addEventListener("click", closeBayar);
+modalBayar?.addEventListener("click", (e) => {
+    if (e.target === modalBayar) closeBayar();
+});
 
-// pilih metode
+// pilih metode pembayaran
 metodeGroup?.addEventListener("click", (e) => {
     const btn = e.target.closest(".metode-btn");
     if (!btn) return;
@@ -548,7 +483,6 @@ metodeGroup?.addEventListener("click", (e) => {
     metodeGroup.querySelectorAll(".metode-btn").forEach((b) => {
         b.classList.toggle("is-active", b === btn);
     });
-    updateCashUI();
 });
 
 // konfirmasi bayar
@@ -559,21 +493,6 @@ confirmBayarBtn?.addEventListener("click", async () => {
         payment_key: currentPaymentKey || crypto.randomUUID(),
         payment_method: selectedMetode
     };
-
-    if (selectedMetode === "cash") {
-        const cashReceived = parseCashInput();
-        if (cashReceived === null) {
-            showError("Masukkan nominal uang diterima untuk pembayaran tunai.");
-            cashReceivedInput?.focus();
-            return;
-        }
-        if (cashReceived < currentTotal) {
-            showError(`Uang diterima kurang dari total tagihan (${formatRupiah(currentTotal)}).`);
-            cashReceivedInput?.focus();
-            return;
-        }
-        payload.cash_received = cashReceived;
-    }
 
     currentPaymentKey = payload.payment_key;
     clearError();
@@ -595,7 +514,7 @@ confirmBayarBtn?.addEventListener("click", async () => {
     }
 });
 
-// load dashboard kasir (khusus halaman cashier.html yang memiliki #mejaGrid)
+// load dashboard kasir
 async function loadDashboard() {
     clearError();
     try {
