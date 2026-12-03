@@ -82,6 +82,10 @@ def reset_cashier_password(conn, user_id, new_password: str) -> None:
         )
 
     conn.execute(
-        "UPDATE app.users SET password_hash = %s WHERE id = %s",
+        """UPDATE app.users
+           SET password_hash = %s,
+               token_version = token_version + 1,
+               password_changed_at = now()
+           WHERE id = %s""",
         (hash_password(new_password), user_id),
     )

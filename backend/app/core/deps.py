@@ -25,15 +25,16 @@ def get_current_user(
     try:
         payload = decode_access_token(credentials.credentials)
         user_id = UUID(payload["sub"])
-    except (jwt.InvalidTokenError, ValueError, KeyError):
+        token_ver = int(payload.get("ver", 0))
+    except (jwt.InvalidTokenError, ValueError, TypeError, KeyError):
         raise _UNAUTHORIZED
 
-    # Database adalah sumber kebenaran: akun nonaktif atau role berubah langsung berlaku.
+    # Database adalah sumber kebenaran: akun nonaktif, role berubah, atau sandi diganti langsung berlaku.
     user = conn.execute(
-        "SELECT id, name, email, role FROM app.users WHERE id = %s AND is_active",
+        "SELECT id, name, email, role, token_version FROM app.users WHERE id = %s AND is_active",
         (user_id,),
     ).fetchone()
-    if user is None:
+    if user is None or user.pop("token_version") != token_ver:
         raise _UNAUTHORIZED
     return user
 
