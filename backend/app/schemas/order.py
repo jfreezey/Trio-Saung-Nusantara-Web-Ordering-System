@@ -12,6 +12,7 @@ class OrderItemIn(BaseModel):
     menu_id: UUID
     quantity: int = Field(ge=1, le=50)
     notes: str | None = Field(default=None, max_length=200)
+    spicy_level_code: str | None = Field(default=None, max_length=30, pattern=r'^[a-z][a-z0-9_]*$')
 
     @field_validator("notes")
     @classmethod

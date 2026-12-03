@@ -53,7 +53,7 @@ def attach_items(conn, orders: list[dict]) -> list[dict]:
     order_ids = [o["id"] for o in orders]
     items = conn.execute(
         """SELECT id, order_id, menu_id, menu_name_snapshot AS menu_name,
-                  unit_price_snapshot AS unit_price, original_quantity, quantity, notes
+                  unit_price_snapshot AS unit_price, original_quantity, quantity, notes, spicy_level_code, spicy_label_snapshot
            FROM app.order_items WHERE order_id = ANY(%s)
            ORDER BY created_at, id""",
         (order_ids,),
@@ -112,7 +112,9 @@ def get_customer_table_view(conn, access: dict) -> dict:
 def checkout(conn, access: dict, checkout_key, items: list) -> tuple[dict, bool]:
     """Mengembalikan (order, created). created=False berarti permintaan ulang (idempoten)."""
     checkout_fp = fingerprint(
-        sorted([str(i.menu_id), i.quantity, i.notes or ""] for i in items)
+        sorted([str(i.menu_id), i.quantity, i.notes or ""]
+               + ([i.spicy_level_code] if i.spicy_level_code is not None else [])
+               for i in items)
     )
 
     # 1) Kunci meja, lalu akses pelanggan (urutan sama dengan pembayaran kasir).
@@ -148,7 +150,7 @@ def checkout(conn, access: dict, checkout_key, items: list) -> tuple[dict, bool]
     menus = {
         m["id"]: m
         for m in conn.execute(
-            """SELECT m.id, m.name, m.price, m.is_available
+            """SELECT m.id, m.name, m.price, m.is_available, m.has_spicy_level
                FROM app.menus m JOIN app.categories c ON c.id = m.category_id
                WHERE m.id = ANY(%s) AND m.is_active AND c.is_active""",
             (menu_ids,),
@@ -165,6 +167,16 @@ def checkout(conn, access: dict, checkout_key, items: list) -> tuple[dict, bool]
             status_code=status.HTTP_409_CONFLICT,
             detail="Menu sedang habis: " + ", ".join(sold_out),
         )
+
+    allowed_levels = {r["code"] for r in conn.execute(
+        "SELECT code FROM app.spice_levels WHERE is_active"
+    ).fetchall()}
+    for item in items:
+        requires_spicy = menus[item.menu_id]["has_spicy_level"]
+        if requires_spicy and item.spicy_level_code not in allowed_levels:
+            raise HTTPException(status_code=400, detail="Pilih level pedas yang valid untuk menu ini.")
+        if not requires_spicy and item.spicy_level_code is not None:
+            raise HTTPException(status_code=400, detail="Menu ini tidak menyediakan pilihan pedas.")
 
     # 4) Sesi meja: pakai yang masih open, atau buka sesi baru.
     session = conn.execute(
@@ -197,11 +209,11 @@ def checkout(conn, access: dict, checkout_key, items: list) -> tuple[dict, bool]
         cur.executemany(
             """INSERT INTO app.order_items
                    (order_id, menu_id, menu_name_snapshot, unit_price_snapshot,
-                    original_quantity, quantity, notes)
-               VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                    original_quantity, quantity, notes, spicy_level_code)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
             [
                 (order["id"], i.menu_id, menus[i.menu_id]["name"], menus[i.menu_id]["price"],
-                 i.quantity, i.quantity, i.notes)
+                 i.quantity, i.quantity, i.notes, i.spicy_level_code)
                 for i in items
             ],
         )

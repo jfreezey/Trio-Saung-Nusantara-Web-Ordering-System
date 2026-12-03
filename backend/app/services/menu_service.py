@@ -11,7 +11,7 @@ NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Menu ti
 
 SELECT_MENU = """
     SELECT m.id, m.name, m.description, m.price, m.image_url,
-           m.is_available, m.category_id, c.name AS category_name
+           m.is_available, m.has_spicy_level, m.is_recommended, m.category_id, c.name AS category_name
     FROM app.menus m
     JOIN app.categories c ON c.id = m.category_id
     WHERE m.is_active AND c.is_active
@@ -60,16 +60,17 @@ def create_menu(conn, data: dict) -> dict:
     _ensure_category(conn, data["category_id"])
     row = conn.execute(
     """INSERT INTO app.menus
-           (category_id, name, description, price, is_available)
-       VALUES (%s, %s, %s, %s, %s)
+           (category_id, name, description, price, is_available, has_spicy_level, is_recommended)
+       VALUES (%s, %s, %s, %s, %s, %s, %s)
        RETURNING id""",
     (
         data["category_id"],
         data["name"].strip(),
         data["description"],
         data["price"],
-        data["is_available"]
-        # data["has_spicy_level"] (untuk placeholder jika sudah ada tabel has_spicy_level)
+        data["is_available"],
+        data["has_spicy_level"],
+        data["is_recommended"]
     ), 
 ).fetchone()
     return get_menu(conn, row["id"])
@@ -83,7 +84,9 @@ def update_menu(conn, menu_id, data: dict) -> dict:
             name = %s,
             description = %s,
             price = %s,
-            is_available = %s
+            is_available = %s,
+            has_spicy_level = %s,
+            is_recommended = %s
         WHERE id = %s AND is_active
         RETURNING id""",
         (
@@ -92,7 +95,8 @@ def update_menu(conn, menu_id, data: dict) -> dict:
             data["description"],
             data["price"],
             data["is_available"],
-            # data["has_spicy_level"], (untuk placeholder jika sudah ada tabel has_spicy_level)
+            data["has_spicy_level"],
+            data["is_recommended"],
             menu_id,
         ),
     ).fetchone()
