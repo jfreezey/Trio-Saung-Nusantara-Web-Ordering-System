@@ -1,8 +1,9 @@
 """Endpoint kasir. Membaca: admin & kasir. Mengubah transaksi: hanya kasir."""
-from datetime import datetime
+from datetime import date, datetime
+from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.core.database import DbConn
 from app.core.deps import require_cashier, require_staff
@@ -10,6 +11,35 @@ from app.schemas.cashier import AdjustItemsRequest, CancelSessionRequest, Paymen
 from app.services import cashier_service
 
 router = APIRouter(prefix="/api/cashier", tags=["Cashier"])
+
+
+@router.get("/summary", dependencies=[Depends(require_staff)])
+def get_today_summary(conn=DbConn):
+    """Ringkasan penjualan hari ini, meja belum bayar, dan total order masuk."""
+    return {"success": True, "data": cashier_service.get_today_summary(conn)}
+
+
+@router.get("/tables", dependencies=[Depends(require_staff)])
+def get_cashier_tables(conn=DbConn):
+    """Daftar semua meja aktif dan status tagihan terbuka (tanpa qr_token)."""
+    return {"success": True, "data": cashier_service.list_tables_for_cashier(conn)}
+
+
+@router.get("/transactions", dependencies=[Depends(require_staff)])
+def get_cashier_transactions(
+    date_from: date | None = None,
+    date_to: date | None = None,
+    search: str | None = Query(default=None, max_length=60),
+    payment_method: Literal["cash", "qris", "debit_card", "credit_card"] | None = None,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    conn=DbConn,
+):
+    """Riwayat transaksi lunas untuk kasir (default hari ini WIB)."""
+    data = cashier_service.list_transactions(
+        conn, date_from, date_to, search, payment_method, limit, offset
+    )
+    return {"success": True, "data": data}
 
 
 @router.get("/sessions", dependencies=[Depends(require_staff)])

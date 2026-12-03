@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
+from decimal import Decimal, InvalidOperation
 
 
 ROOT_DIR = Path(__file__).resolve().parents[3]
@@ -36,6 +37,23 @@ ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "90")
 
 # Akses pelanggan dari QR 
 CUSTOMER_ACCESS_HOURS = int(os.getenv("CUSTOMER_ACCESS_HOURS", "4"))
+
+# Pajak (pecahan: 0.12 = 12%). Default 0 = pajak belum aktif.
+def _load_tax_rate() -> Decimal:
+    raw = os.getenv("TAX_RATE", "0").strip() or "0"
+    try:
+        rate = Decimal(raw)
+    except InvalidOperation:
+        raise RuntimeError("TAX_RATE harus berupa angka, contoh 0.12 untuk 12%.")
+    if not rate.is_finite() or rate < 0 or rate > 1:
+        raise RuntimeError("TAX_RATE harus antara 0 dan 1 (contoh: 0.12, bukan 12).")
+    # Kolom DB tax_rate_snapshot = numeric(5,4) -> maksimal 4 angka di belakang koma.
+    if rate != rate.quantize(Decimal("0.0001")):
+        raise RuntimeError("TAX_RATE maksimal 4 angka di belakang koma.")
+    return rate.quantize(Decimal("0.0001"))
+
+
+TAX_RATE = _load_tax_rate()
 
 # Frontend 
 CORS_ORIGINS = [

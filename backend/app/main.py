@@ -10,7 +10,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core import config
 from app.core.database import pool
-from app.routers import auth, cashier, category, customer, menu, report, table
+from app.routers import auth, cashier, category, customer, menu, report, spice_level, table, user
 
 logger = logging.getLogger("trio_saung")
 
@@ -91,8 +91,27 @@ app.include_router(table.router)
 app.include_router(customer.router)
 app.include_router(cashier.router)
 app.include_router(report.router)
-
+app.include_router(spice_level.router)
+app.include_router(user.router)
 
 @app.get("/", tags=["Health"])
 def home():
     return {"success": True, "message": "Backend is running"}
+
+@app.get("/health/ready", tags=["Health"])
+def readiness_check():
+    """Cek kesiapan server sekaligus koneksi ke PostgreSQL."""
+    try:
+        with pool.connection(timeout=3) as conn:
+            conn.execute("SELECT 1")
+        return {"success": True, "status": "ready"}
+    except Exception:
+        logger.exception("Readiness check gagal: database tidak dapat dijangkau")
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={
+                "success": False,
+                "status": "unavailable",
+                "message": "Database tidak dapat dijangkau.",
+            },
+        )

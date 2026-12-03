@@ -6,9 +6,10 @@ Urutan yang konsisten mencegah deadlock antara checkout pelanggan dan pembayaran
 """
 from fastapi import HTTPException, status
 
-from app.core.config import CUSTOMER_ACCESS_HOURS
+from app.core.config import CUSTOMER_ACCESS_HOURS, TAX_RATE
 from app.core.security import new_customer_token
-from app.core.utils import fingerprint, generate_code, rupiah
+from app.core.utils import bill_breakdown, fingerprint, generate_code, rupiah
+
 
 INVALID_ACCESS = HTTPException(
     status_code=status.HTTP_401_UNAUTHORIZED,
@@ -103,7 +104,10 @@ def get_customer_table_view(conn, access: dict) -> dict:
         "table_number": access["table_number"],
         "has_open_bill": session is not None,
         "orders": orders,
-        "total": sum(o["total"] for o in orders),
+        # Estimasi tagihan gabungan seluruh pesanan di meja (dibulatkan sekali per sesi).
+        # Nominal final ditentukan saat kasir memproses pembayaran.
+        **bill_breakdown(sum(o["total"] for o in orders), TAX_RATE),
+        "is_estimate": True,
     }
 
 
