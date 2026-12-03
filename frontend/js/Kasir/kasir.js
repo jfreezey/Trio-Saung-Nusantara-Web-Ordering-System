@@ -34,6 +34,26 @@ function clearError() {
     box.hidden = true;
 }
 
+document.addEventListener("click", (e) => {
+    // logout button
+    const logoutButton = document.querySelector(".btn-logout");
+    if (logoutButton) {
+        logoutButton.addEventListener("click", () => {
+            localStorage.removeItem("trioSaungSession");
+            window.location.href = "/frontend/index.html";
+        });
+    }
+    
+    if (
+        window.innerWidth <= 992 &&
+        document.body.classList.contains("sidebar-open") &&
+        !tabBar.contains(e.target) &&
+        !burgerToggle.contains(e.target)
+    ) {
+        document.body.classList.remove("sidebar-open");
+    }
+});
+
 // notifikasi
 const notifBadge = document.getElementById("notifBadge");
 const notifMeja  = document.getElementById("notifMeja");
