@@ -1,0 +1,206 @@
+.kasir-main {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    margin-top: -70px;
+    padding-top: 0;
+    min-height: calc(100vh - 160px);
+}
+
+/* split layout utama */
+.antrian-split-layout {
+    display: grid;
+    grid-template-columns: 1.05fr 1px 1fr;
+    gap: 32px;
+    flex: 1;
+    align-items: stretch; 
+}
+
+/* panel kiri: daftar antrean */
+.antrian-list-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.antrian-badge-wrap {
+    display: flex;
+    align-items: center;
+}
+
+.antrian-count-badge {
+    display: inline-block;
+    background-color: var(--primary-green);
+    color: var(--white);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 18px;
+    border-radius: 999px;
+}
+
+.antrian-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* kartu item antrean (sesuai desain baris horizontal) */
+.antrian-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background-color: var(--white);
+    border: 1.5px solid transparent;
+    border-radius: 14px;
+    padding: 14px 20px;
+    box-shadow: 0 2px 8px rgba(62, 39, 35, 0.04);
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+}
+
+.antrian-card:hover {
+    border-color: rgba(62, 39, 35, 0.25);
+    box-shadow: 0 4px 12px rgba(62, 39, 35, 0.08);
+}
+
+.antrian-card.is-selected {
+    border-color: var(--primary-green);
+    background-color: #FAFDFB;
+}
+
+.antrian-card-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+
+.antrian-meja-pill {
+    background-color: var(--bg-gold);
+    color: var(--white);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 14px;
+    border-radius: 8px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.antrian-order-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.antrian-order-code {
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--bg-brown);
+    margin: 0;
+}
+
+.antrian-order-qty {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    color: var(--light-brown);
+    margin: 0;
+}
+
+.antrian-order-price {
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--bg-gold);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* garis pemisah vertikal penuh dari atas ke bawah */
+.antrian-divider {
+    width: 1px;
+    background-color: rgba(62, 39, 35, 0.45);
+    align-self: stretch;
+    height: auto;
+    min-height: 100%;
+}
+
+/* panel kanan: detail pesanan / empty state */
+.antrian-detail-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+}
+
+/* kondisi kosong (belum ada meja dipilih) */
+.antrian-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    max-width: 290px;
+}
+
+.antrian-empty-icon {
+    width: 150px;
+    height: 150px;
+    object-fit: contain;
+    margin-bottom: 32px;
+}
+
+.antrian-empty-title {
+    font-family: var(--font-sans);
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--bg-brown);
+    margin: 0 0 8px;
+}
+
+.antrian-empty-desc {
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--light-brown);
+    margin: 0;
+}
+
+/* container detail pesanan saat dipilih */
+.antrian-detail-content {
+    width: 100%;
+    align-self: flex-start;
+    background-color: var(--white);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: var(--shadow-card);
+}
+
+/* responsive tablet & mobile */
+@media (max-width: 1024px) {
+    .antrian-split-layout {
+        grid-template-columns: 1fr;
+        gap: 24px;
+        min-height: auto;
+    }
+
+    .antrian-divider {
+        width: 100%;
+        height: 1px;
+        min-height: 1px;
+    }
+
+    .antrian-detail-panel {
+        padding-top: 24px;
+        padding-bottom: 24px;
+    }
+
+    .antrian-detail-content {
+        margin-top: 0;
+    }
+}

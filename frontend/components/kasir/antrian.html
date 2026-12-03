@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Antrean Pesanan | Trio Saung Nusantara</title>
+
+    <link rel="stylesheet" href="/frontend/css/variable.css">
+    <link rel="stylesheet" href="/frontend/css/Admin/admin.css">
+    <link rel="stylesheet" href="/frontend/css/Admin/menu.css">
+    <link rel="stylesheet" href="/frontend/css/Kasir/kasir.css">
+    <link rel="stylesheet" href="/frontend/css/Kasir/antri.css">
+</head>
+<body>
+
+    <!-- header -->
+    <div class="header">
+        <button class="burger-menu" id="burgerToggle" aria-label="Toggle Sidebar">
+            <span class="burger"></span>
+        </button>
+
+        <div class="logo">
+            <img src="../../assets/images/logo/bulat.png" alt="logo Trio Saung Nusantara" class="logo">
+        </div>
+
+        <div class="title">
+            <h1>Trio Saung Nusantara</h1>
+        </div>
+
+        <button class="btn-logout">
+            <span class="icon-logout"></span>
+            <span>Logout</span>
+        </button>
+    </div>
+
+    <!-- lapis 2: acc-card + welcome -->
+    <div class="welcome">
+        <!-- bagian kiri -->
+        <section class="acc-card">
+            <span class="profile" id="profileAvatar"></span>
+            <h3 id="profileName">Kasir Saung</h3>
+            <p id="profileEmail">kasir@saung.com</p>
+        </section>
+
+        <!-- bagian kanan: salam -->
+        <section class="welcome-content">
+            <div class="kasir-welcome-row">
+                <div>
+                    <h1 class="salam">Antrean Pesanan Masuk untuk Dapur</h1>
+                    <p class="sub-salam">Daftar seluruh pesanan baru yang dikirim pelanggan dari meja saung.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- lapis 3: tab-bar + konten utama -->
+    <div class="lapis3">
+        <div class="tab-bar">
+            <button class="tab">
+                <a href="cashier.html">
+                    <span class="dashboard"></span>
+                    <span>Dashboard</span>
+                </a>
+            </button>
+
+            <button class="tab-active">
+                <a href="antrian.html">
+                    <span class="icon-antrian"></span>
+                    <span>Antrean Pesanan</span>
+                </a>
+            </button>
+
+            <button class="tab">
+                <a href="ketersediaan.html">
+                    <span class="icon-menu"></span>
+                    <span>Ketersediaan Menu</span>
+                </a>
+            </button>
+
+            <button class="tab">
+                <a href="riwayat.html">
+                    <span class="receipt"></span>
+                    <span>Riwayat Transaksi</span>
+                </a>
+            </button>
+        </div>
+
+        <div class="main-content kasir-main">
+            <!-- error box -->
+            <p id="antrian-error" role="alert" class="kasir-error" hidden></p>
+
+            <!-- split layout antrean (kiri: daftar antrean, kanan: detail / empty state) -->
+            <div class="antrian-split-layout">
+                <!-- panel kiri: daftar antrean masuk -->
+                <section class="antrian-list-panel">
+                    <div class="antrian-badge-wrap">
+                        <span class="antrian-count-badge" id="antrianCountBadge">0 Pesanan Aktif</span>
+                    </div>
+
+                    <!-- daftar antrean -->
+                    <div class="antrian-list" id="antrianGrid" aria-live="polite">
+                        <!-- dirender oleh kasir.js -->
+                    </div>
+                </section>
+
+                <!-- garis pemisah vertikal -->
+                <div class="antrian-divider" aria-hidden="true"></div>
+
+                <!-- panel kanan: detail pesanan / empty state -->
+                <section class="antrian-detail-panel" id="antrianDetailPanel" aria-live="polite">
+                    <!-- kondisi kosong (belum ada meja yang dipilih) -->
+                    <div class="antrian-empty-state" id="antrianEmptyState">
+                        <img src="/frontend/assets/icons/dining-table.png" alt="Ikon Meja Makan" class="antrian-empty-icon">
+                        <h3 class="antrian-empty-title">Belum Ada Meja yang Dipilih</h3>
+                        <p class="antrian-empty-desc">Pilih salah satu pesanan yang aktif di sebelah kiri untuk melihat detail pesanan dan melakukan aksi.</p>
+                    </div>
+
+                    <!-- container detail pesanan saat salah satu kartu dipilih -->
+                    <div class="antrian-detail-content" id="antrianDetailContent" hidden>
+                        <!-- dirender oleh kasir.js -->
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <script src="/frontend/js/api.js"></script>
+    <script src="/frontend/js/Admin/admin.js"></script>
+    <script src="/frontend/js/Kasir/kasir.js"></script>
+</body>
+</html>
