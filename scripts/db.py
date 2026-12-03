@@ -26,6 +26,7 @@ TABLES = (
     'order_items',
     'order_adjustments',
     'payments',
+    'spice_levels',
 )
 
 load_dotenv(ROOT / '.env', override=False, interpolate=False)
@@ -37,6 +38,17 @@ class QueryResult:
 
     def fetchone(self):
         return self.rows[0] if self.rows else None
+
+    def require_one(self):
+        row = self.fetchone()
+
+        if row is None:
+            raise ValueError(
+                'Query diharapkan menghasilkan satu baris, '
+                'tetapi hasilnya kosong.'
+            )
+
+        return row
 
     def fetchall(self):
         return self.rows
@@ -173,7 +185,7 @@ def check(as_app=False):
     with connect(as_app) as conn:
         row = conn.execute(
             'SELECT current_database(), current_user, current_timestamp'
-        ).fetchone()
+        ).require_one()
 
         print(
             'Koneksi OK. Database:',
@@ -187,7 +199,13 @@ def check(as_app=False):
         if as_app:
             count = conn.execute(
                 'SELECT count(*) FROM app.menus'
-            ).fetchone()[0]
+            ).require_one()[0]
+
+            levels = conn.execute(
+                'SELECT count(*) FROM app.spice_levels'
+                ).require_one()[0]
+            conn.execute('SELECT * FROM app.v_paid_sales_daily LIMIT 0')
+            print('Role aplikasi dapat membaca level pedas:', levels)
 
             print(
                 'Role aplikasi dapat membaca katalog. Jumlah menu:',
@@ -300,7 +318,7 @@ def status():
     with connect() as conn:
         row = conn.execute(
             "SELECT to_regclass('app_meta.schema_migrations')"
-        ).fetchone()
+        ).require_one()
 
         if row[0] is None:
             print('Belum ada migrasi tercatat.')
@@ -357,7 +375,7 @@ def seed():
         conn.execute(path.read_text(encoding='utf-8'))
 
     print(
-        'Seed selesai: 3 kategori, 6 menu, 3 meja pada database baru. '
+        'Seed demo selesai: 6 menu dan 3 meja; kategori Sambal disediakan migrasi 0002. '
         'Tidak menimpa ID yang sudah ada.'
     )
 
@@ -382,7 +400,7 @@ def verify():
                 'Tabel inti belum lengkap atau RLS belum aktif.'
             )
 
-        print('OK: 10 tabel inti dan RLS aktif.')
+        print(f'OK: {len(TABLES)} tabel inti dan RLS aktif.')
 
         for table in (
             'categories',
@@ -394,7 +412,7 @@ def verify():
         ):
             count = conn.execute(
                 f'SELECT count(*) FROM app.{identifier(table)}'
-            ).fetchone()[0]
+            ).require_one()[0]
 
             print(table + ':', count)
 
@@ -418,7 +436,7 @@ def verify():
 
             SELECT 'payment_total', count(*)
             FROM app.payments p
-            WHERE p.total_amount <> COALESCE(
+            WHERE p.subtotal_amount <> COALESCE(
                 (
                     SELECT sum(i.unit_price_snapshot * i.quantity)
                     FROM app.orders o
@@ -516,7 +534,9 @@ def provision_app():
 
         # Tidak memberikan CREATE, DELETE, TRUNCATE, atau akses migrasi.
         for table in TABLES:
-            if table in ('payments', 'order_adjustments'):
+            if table == 'spice_levels':
+                privilege = 'SELECT'
+            elif table in ('payments', 'order_adjustments'):
                 privilege = 'SELECT, INSERT'
             else:
                 privilege = 'SELECT, INSERT, UPDATE'
@@ -532,10 +552,29 @@ def provision_app():
                 'TO trio_app USING (true) WITH CHECK (true)'
             )
 
+    sync_app_permissions()
+
     print(
         'Role trio_app berhasil dibuat. '
         'Simpan password di DB_APP_PASSWORD; jangan ke Git.'
     )
+
+
+def sync_app_permissions():
+    """Izin tambahan untuk role lama; tidak mengganti password atau izin tabel lama."""
+    with connect() as conn:
+        conn.execute('SELECT pg_advisory_xact_lock(714021, 2)')
+        if not conn.execute("SELECT 1 FROM pg_roles WHERE rolname='trio_app'").fetchone():
+            raise ValueError('Role trio_app belum ada; jalankan provision-app sekali dahulu.')
+        conn.execute('GRANT SELECT ON app.spice_levels TO trio_app')
+        conn.execute('GRANT SELECT ON app.v_paid_sales_daily TO trio_app')
+        exists = conn.execute("""SELECT 1 FROM pg_policies
+            WHERE schemaname='app' AND tablename='spice_levels'
+              AND policyname='backend_access'""").fetchone()
+        if not exists:
+            conn.execute("""CREATE POLICY backend_access ON app.spice_levels
+                FOR SELECT TO trio_app USING (true)""")
+    print('Izin tambahan trio_app selesai; password tidak diubah.')
 
 
 def bootstrap_admin():
@@ -579,7 +618,7 @@ def bootstrap_admin():
 
     print(
         'Admin berhasil dibuat menggunakan hash Argon2. '
-        'Endpoint login tetap perlu dibuat backend.'
+        'Gunakan endpoint /api/auth/login untuk masuk.'
     )
 
 
@@ -595,11 +634,11 @@ def test_constraints():
             'dengan APP_ENV=test.'
         )
 
-    path = ROOT / 'database/checks/constraints.sql'
-
-    with connect() as conn:
-        conn.execute(path.read_text(encoding='utf-8'))
-        conn.rollback()
+    for path in sorted((ROOT / 'database/checks').glob('constraints*.sql')):
+        with connect() as conn:
+            conn.execute(path.read_text(encoding='utf-8'))
+            conn.rollback()
+        print('PASS', path.name, '(rollback)')
 
     print('Tes constraint lulus; data tes di-rollback.')
 
@@ -617,6 +656,7 @@ def main():
             'seed',
             'verify',
             'provision-app',
+            'sync-app-permissions',
             'bootstrap-admin',
             'test-constraints',
         ],
@@ -637,6 +677,7 @@ def main():
         'seed': seed,
         'verify': verify,
         'provision-app': provision_app,
+        'sync-app-permissions': sync_app_permissions,
         'bootstrap-admin': bootstrap_admin,
         'test-constraints': test_constraints,
     }
