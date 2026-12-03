@@ -3,6 +3,11 @@ function formatRupiah(angka) {
     return 'Rp ' + Number(angka).toLocaleString('id-ID');
 }
 
+function padNomor(n) {
+    const str = String(n ?? "").trim();
+    return /^\d+$/.test(str) ? str.padStart(2, "0") : str;
+}
+
 // stepper expand
 function createStepperHTML(id, qty, isExpanded = false, isDisabled = false) {
     const stateClass = qty <= 0 
@@ -171,12 +176,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     function initTableBadge() {
-        const tableBadge = document.getElementById("table-badge");
-        if (!tableBadge) return;
+    const tableBadge = document.getElementById("table-badge");
+    if (!tableBadge) return;
 
-        const tableNumber = sessionStorage.getItem("tsn_table_number") || "";
-        tableBadge.dataset.table = tableNumber;
-        tableBadge.textContent = tableNumber ? `Meja • ${tableNumber}` : "Meja • --";
+    const tableNumber = sessionStorage.getItem("tsn_table_number") || "";
+    const formattedTable = padNomor(tableNumber);
+    tableBadge.dataset.table = formattedTable;
+    tableBadge.textContent = formattedTable ? `Meja • ${formattedTable}` : "Meja • --";
     }
 
     function checkActiveOrder() {
