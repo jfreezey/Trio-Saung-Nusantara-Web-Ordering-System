@@ -266,7 +266,7 @@ async function createCashier(payload) {
 
 async function updateUser(userId, payload) {
     const result = await apiRequest(`/users/${userId}`, {
-        method: "PUT",
+        method: "PATCH",
         auth: true,
         body: JSON.stringify(payload)
     });
@@ -275,8 +275,8 @@ async function updateUser(userId, payload) {
 }
 
 async function resetCashierPassword(userId, newPassword) {
-    const result = await apiRequest(`/users/${userId}/reset-password`, {
-        method: "POST",
+    const result = await apiRequest(`/users/${userId}/password`, {
+        method: "PUT",
         auth: true,
         body: JSON.stringify({ new_password: newPassword })
     });
@@ -285,48 +285,35 @@ async function resetCashierPassword(userId, newPassword) {
 }
 
 async function getCashierSummary() {
-    const params = new URLSearchParams({
-        date_from: dateFrom,
-        date_to: dateTo
-    }); 
-
-    const result = await apiRequest(
-        `/cashier/summary?${params}`,
-        { auth: true }
-    );
-
+    const result = await apiRequest("/cashier/summary", { auth: true });
     return result.data;
 }
 
 async function getCashierTables() {
-    const params = new URLSearchParams({
-        date_from: dateFrom,
-        date_to: dateTo,
-        limit: String(limit),
-        offset: String(offset)
-    }); 
+    const result = await apiRequest("/cashier/tables", { auth: true });
+    return result.data;
+}
 
+async function getCashierTransactions(filters = {}) {
+    const params = new URLSearchParams();
+    if (filters.dateFrom) params.set("date_from", filters.dateFrom);
+    if (filters.dateTo) params.set("date_to", filters.dateTo);
+    if (filters.search) params.set("search", filters.search);
+    if (filters.paymentMethod) params.set("payment_method", filters.paymentMethod);
+    if (filters.limit != null) params.set("limit", String(filters.limit));
+    if (filters.offset != null) params.set("offset", String(filters.offset));
+
+    const query = params.toString();
     const result = await apiRequest(
-        `/cashier/table?${params}`,
+        `/cashier/transactions${query ? `?${query}` : ""}`,
         { auth: true }
     );
 
     return result.data;
 }
 
-async function getCashierTransactions(dateFrom, dateTo, limit = 100, offset = 0) {
-    const params = new URLSearchParams({
-        date_from: dateFrom,
-        date_to: dateTo,
-        limit: String(limit),
-        offset: String(offset)
-    });
-
-    const result = await apiRequest(
-        `/cashier/transactions?${params}`,
-        { auth: true }
-    );  
-
+async function getOpenCashierSessions() {
+    const result = await apiRequest("/cashier/sessions", { auth: true });
     return result.data;
 }
 
@@ -339,7 +326,7 @@ async function getCashierSessionDetails(sessionId) {
     return result.data;
 }
 
-async function CashierReceipt(sessionId) {
+async function getCashierReceipt(sessionId) {
     const result = await apiRequest(
         `/cashier/sessions/${sessionId}/receipt`,
         { auth: true }
@@ -348,9 +335,11 @@ async function CashierReceipt(sessionId) {
     return result.data;
 }
 
+const CashierReceipt = getCashierReceipt;
+
 async function adjustCashierSession(sessionId, payload) {
     const result = await apiRequest(
-        `/cashier/sessions/${sessionId}/adjust`,
+        `/cashier/sessions/${sessionId}/adjustments`,
         {
             method: "POST",
             auth: true,
@@ -360,23 +349,32 @@ async function adjustCashierSession(sessionId, payload) {
     return result.data;
 }
 
-async function cancelCashierSession(sessionId,reason) {
+async function postCashierPayment(sessionId, payload) {
+    const result = await apiRequest(
+        `/cashier/sessions/${sessionId}/payment`,
+        {
+            method: "POST",
+            auth: true,
+            body: JSON.stringify(payload)
+        }
+    );
+    return result.data;
+}
+
+async function cancelCashierSession(sessionId, reason) {
     const result = await apiRequest(
         `/cashier/sessions/${sessionId}/cancel`,
         {
             method: "POST",
             auth: true,
-            body: JSON.stringify({reason})
+            body: JSON.stringify({ reason })
         }
     );
     return result.data;
 }
 
 async function getSpiceLevels() {
-    const result = await apiRequest("/spice-levels", {
-        auth: true
-    });
-
+    const result = await apiRequest("/spice-levels");
     return result.data;
 }
 

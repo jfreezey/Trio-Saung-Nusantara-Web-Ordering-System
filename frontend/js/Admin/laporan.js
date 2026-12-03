@@ -56,7 +56,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const formatMethodLabel = (method) => {
         const key = (method || "").toLowerCase();
         if (key === "qris") return "QRIS";
-        if (key === "debit" || key === "card" || key === "cc") return "Debit / CC";
+        if (key === "debit_card" || key === "credit_card" || key === "debit" || key === "card" || key === "cc") {
+            return "Debit / CC";
+        }
         if (key === "cash" || key === "tunai") return "Tunai";
         return method ? method.toUpperCase() : "-";
     };
@@ -98,8 +100,12 @@ document.addEventListener("DOMContentLoaded", () => {
         el.textContent = `${arrow} ${Math.abs(diff)} ${suffix}`;
     };
 
-    const sumSoldItems = (summary) =>
-        (summary?.top_menus || []).reduce((acc, m) => acc + Number(m.quantity_sold || 0), 0);
+    const sumSoldItems = (summary) => {
+        if (summary?.total_items_sold != null) {
+            return Number(summary.total_items_sold);
+        }
+        return (summary?.top_menus || []).reduce((acc, m) => acc + Number(m.quantity_sold || 0), 0);
+    };
 
     // search bar + metode bayar
     const applyFilters = () => {
@@ -115,7 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const matchMethod =
                 !method ||
                 trxMethod === method ||
-                (method === "debit" && (trxMethod === "card" || trxMethod === "cc")) ||
+                (method === "debit" && (trxMethod === "debit_card" || trxMethod === "credit_card" || trxMethod === "card" || trxMethod === "cc")) ||
                 (method === "cash" && trxMethod === "tunai");
 
             return matchSearch && matchMethod;
@@ -201,8 +207,8 @@ document.addEventListener("DOMContentLoaded", () => {
         pageControlsEl.innerHTML = html;
     };
 
-    // Modal Detail Transaksi
-    const openDetailModal = (trx) => {
+    // Modal Detail Transaksi (ambil rincian item dari GET /api/cashier/sessions/{id}/receipt)
+    const openDetailModal = async (trx) => {
         if (!detailModal || !trx) return;
 
         document.getElementById("trxModalCode").textContent = trx.receipt_number || "-";
@@ -217,25 +223,53 @@ document.addEventListener("DOMContentLoaded", () => {
         `;
 
         const itemsList = document.getElementById("trxDetailItems");
-        if (Array.isArray(trx.items) && trx.items.length > 0) {
-            itemsList.innerHTML = trx.items
-                .map(
-                    (it) => `
-                    <li>
-                        <span>${it.menu_name} (${it.quantity}x)</span>
-                        <strong>${formatRupiah(it.subtotal || it.unit_price * it.quantity)}</strong>
-                    </li>
-                `
-                )
-                .join("");
-        } else {
+        itemsList.innerHTML = `<li><span>Memuat rincian pesanan...</span><strong></strong></li>`;
+
+        detailModal.classList.add("is-open");
+        detailModal.setAttribute("aria-hidden", "false");
+
+        try {
+            const receipt = trx.session_id ? await getCashierReceipt(trx.session_id) : null;
+            const items = receipt?.items || trx.items || [];
+
+            if (items.length > 0) {
+                let html = items
+                    .map((it) => {
+                        const spicy = it.spicy_label_snapshot ? ` • ${it.spicy_label_snapshot}` : "";
+                        return `
+                            <li>
+                                <span>${it.menu_name}${spicy} (${it.quantity}x)</span>
+                                <strong>${formatRupiah(it.subtotal || it.unit_price * it.quantity)}</strong>
+                            </li>
+                        `;
+                    })
+                    .join("");
+
+                if (receipt && Number(receipt.tax_amount || 0) > 0) {
+                    const pct = Math.round(Number(receipt.tax_rate || 0) * 100);
+                    html += `
+                        <li>
+                            <span>Subtotal</span>
+                            <strong>${formatRupiah(receipt.subtotal)}</strong>
+                        </li>
+                        <li>
+                            <span>Pajak (${pct}%)</span>
+                            <strong>${formatRupiah(receipt.tax_amount)}</strong>
+                        </li>
+                    `;
+                }
+                itemsList.innerHTML = html;
+            } else {
+                itemsList.innerHTML = `<li><span>Total Porsi</span><strong>${
+                    trx.total_items ? `${trx.total_items} Porsi` : "Lunas"
+                }</strong></li>`;
+            }
+        } catch (err) {
+            console.error("Gagal memuat detail struk:", err);
             itemsList.innerHTML = `<li><span>Total Porsi</span><strong>${
                 trx.total_items ? `${trx.total_items} Porsi` : "Lunas"
             }</strong></li>`;
         }
-
-        detailModal.classList.add("is-open");
-        detailModal.setAttribute("aria-hidden", "false");
     };
 
     const closeDetailModal = () => {

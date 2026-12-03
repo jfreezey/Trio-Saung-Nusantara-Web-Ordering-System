@@ -16,6 +16,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const addToCartBtn = document.getElementById('add-to-cart-btn');
     const btnSubtotalEl = document.getElementById('btn-subtotal');
 
+    if (!detailTitle || !addToCartBtn) return;
+
     // ambil data menu terpilih dari sessionStorage / URL
     const params = new URLSearchParams(window.location.search);
     const menuIdFromUrl = params.get('id');
@@ -206,13 +208,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 id: currentMenu.id,
                 name: currentMenu.name,
                 price: currentMenu.price,
+                description: currentMenu.description || '',
                 image: currentMenu.images?.[0] || currentMenu.image || '',
                 qty: currentQty,
+                hasSpicyLevel: !spicyGroup.hidden,
                 spicyLevel: spicyGroup.hidden ? null : selectedLevel,
                 note: noteInput.value.trim()
             };
         }
 
+        sessionStorage.removeItem('tsn_checkout_key');
         window.TSNCartStore.save(cart);
         returnToPreviousPage();
     });

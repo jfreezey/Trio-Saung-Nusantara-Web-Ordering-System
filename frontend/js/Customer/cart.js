@@ -1,5 +1,7 @@
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     const cartListEl = document.getElementById('cart-items-list');
+    if (!cartListEl) return;
+
     const summaryCardEl = document.getElementById('ringkasan');
     const checkoutDockEl = document.getElementById('checkout-dock');
     const subtotalEl = document.getElementById('summary-subtotal');
@@ -11,7 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const successTableBadge = document.getElementById('success-table-badge');
     const backBtn = document.getElementById('cart-back-btn');
 
-    const TAX_RATE = 0.12; // Pajak restoran 12%
+    let taxRate = 0; // Diambil dari backend (GET /api/customer/table)
     let cart = window.TSNCartStore.load();
     let expandedItemId = null;
 
@@ -19,12 +21,35 @@ document.addEventListener('DOMContentLoaded', () => {
         return 'Rp ' + Math.round(Number(angka)).toLocaleString('id-ID');
     }
 
-    // 1. Tampilkan Nomor Meja di Topbar
-    function initTableBadge() {
+    // 1. Tampilkan Nomor Meja di Topbar & sinkronkan tarif pajak dari server
+    async function initTableAndTax() {
+        const token = sessionStorage.getItem('tsn_customer_token');
+        if (token && typeof getCustomerTable === 'function') {
+            try {
+                const tableData = await getCustomerTable(token);
+                if (tableData?.table_number != null) {
+                    sessionStorage.setItem('tsn_table_number', String(tableData.table_number));
+                }
+                if (tableData?.tax_rate != null) {
+                    taxRate = Number(tableData.tax_rate) || 0;
+                }
+            } catch (err) {
+                if (err?.status === 401) {
+                    sessionStorage.removeItem('tsn_customer_token');
+                    sessionStorage.removeItem('tsn_table_number');
+                }
+            }
+        }
+
         const tableBadge = document.getElementById('table-badge');
         if (!tableBadge) return;
 
-        const activeTable = sessionStorage.getItem('tsn_table_number') || '05';
+        const activeTable = sessionStorage.getItem('tsn_table_number') || '';
+        if (!activeTable) {
+            tableBadge.textContent = 'Meja • --';
+            tableBadge.dataset.table = '';
+            return;
+        }
         const formattedNumber = /^\d+$/.test(activeTable)
             ? activeTable.padStart(2, '0')
             : activeTable.toUpperCase();
@@ -33,11 +58,11 @@ document.addEventListener('DOMContentLoaded', () => {
         tableBadge.dataset.table = formattedNumber;
     }
 
-    // 2. Hitung & Render Subtotal, Pajak 12%, dan Total Akhir
+    // 2. Hitung & Render Subtotal, Pajak (dari server), dan Total Akhir
     function updateTotals() {
         const items = Object.values(cart);
         const subtotal = items.reduce((sum, item) => sum + (item.price * item.qty), 0);
-        const tax = Math.round(subtotal * TAX_RATE);
+        const tax = Math.round(subtotal * taxRate);
         const grandTotal = subtotal + tax;
 
         if (subtotalEl) subtotalEl.textContent = formatRupiah(subtotal);
@@ -151,6 +176,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (e.target.closest('.step-plus')) {
                 cart[id].qty += 1;
                 expandedItemId = id;
+                sessionStorage.removeItem('tsn_checkout_key');
                 renderCartItems();
                 return;
             }
@@ -163,6 +189,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     expandedItemId = id;
                 }
+                sessionStorage.removeItem('tsn_checkout_key');
                 renderCartItems();
             }
         });
@@ -287,7 +314,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    initTableBadge();
+    await initTableAndTax();
+    cart = window.TSNCartStore.load();
     renderCartItems();
 });
 

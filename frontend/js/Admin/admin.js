@@ -17,19 +17,22 @@ burgerToggle.addEventListener("click", (e) => {
     }
 });
 
+const logoutButton = document.querySelector(".btn-logout");
+if (logoutButton) {
+    logoutButton.addEventListener("click", () => {
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("tsn_current_user");
+        localStorage.removeItem("trioSaungSession");
+        window.location.href = "/frontend/index.html";
+    });
+}
+
 document.addEventListener("click", (e) => {
-    // logout button
-    const logoutButton = document.querySelector(".btn-logout");
-    if (logoutButton) {
-        logoutButton.addEventListener("click", () => {
-            localStorage.removeItem("trioSaungSession");
-            window.location.href = "/frontend/index.html";
-        });
-    }
-    
     if (
         window.innerWidth <= 992 &&
         document.body.classList.contains("sidebar-open") &&
+        tabBar &&
+        burgerToggle &&
         !tabBar.contains(e.target) &&
         !burgerToggle.contains(e.target)
     ) {

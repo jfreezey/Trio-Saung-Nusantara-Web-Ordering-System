@@ -87,15 +87,17 @@ document.addEventListener("DOMContentLoaded", async () => {
                 const rawTable = await getCustomerTable(token);
                 const table = rawTable?.data ?? rawTable;
 
-                if (table?.table_number == null) {
-                    throw new Error("Nomor meja tidak ditemukan.");
+                if (table?.table_number != null) {
+                    sessionStorage.setItem("tsn_table_number", String(table.table_number));
                 }
-
-                sessionStorage.setItem("tsn_table_number", String(table.table_number));
-            } catch {
-                sessionStorage.removeItem("tsn_customer_token");
-                sessionStorage.removeItem("tsn_table_number");
-                token = null;
+            } catch (tableErr) {
+                // Hapus sesi HANYA jika backend benar-benar menolak token (401).
+                // Jangan hapus sesi/keranjang karena gangguan jaringan atau reload sementara.
+                if (tableErr?.status === 401) {
+                    sessionStorage.removeItem("tsn_customer_token");
+                    sessionStorage.removeItem("tsn_table_number");
+                    token = null;
+                }
             }
         }
 
@@ -368,11 +370,12 @@ document.addEventListener("DOMContentLoaded", async () => {
                     }
 
                     if (!cart[id]) {
-                        cart[id] = { id, name, price, image: imgSrc, qty: 1, spicyLevel: null };
+                        cart[id] = { id, name, price, image: imgSrc, qty: 1, hasSpicyLevel: false, spicyLevel: null };
                     } else {
                         cart[id].qty += 1;
                     }
 
+                    sessionStorage.removeItem("tsn_checkout_key");
                     expandedCardId = id;
                     syncCardsWithCart();
                     updateCartUI();
@@ -388,6 +391,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                         } else {
                             expandedCardId = id;
                         }
+                        sessionStorage.removeItem("tsn_checkout_key");
                         syncCardsWithCart();
                         updateCartUI();
                     }
