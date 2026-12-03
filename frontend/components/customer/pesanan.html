@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pesanan Saya | Trio Saung Nusantara</title>
+
+    <link rel="stylesheet" href="/frontend/css/variable.css">
+    <link rel="stylesheet" href="/frontend/css/Customer/pesan.css">
+</head>
+<body>
+
+    <!-- header -->
+    <header class="pesan-header">
+        <div class="header-left">
+            <button type="button" class="btn-back" id="btnBack" aria-label="Kembali">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+            </button>
+            <h1 class="brand-title">Trio Saung Nusantara</h1>
+        </div>
+
+        <div class="table-badge" id="tableBadge">Meja • 05</div>
+    </header>
+
+    <!-- konten utama -->
+    <main class="pesan-main">
+        <h2 class="section-title">Pesanan Saya</h2>
+
+        <!-- daftar pesanan yang sudah di-checkout -->
+        <section class="order-list" id="orderList" aria-live="polite">
+            <!-- dirender oleh pesan.js -->
+        </section>
+
+        <!-- state kosong jika belum ada checkout -->
+        <div class="empty-order" id="emptyOrder" hidden>
+            <p>Belum ada pesanan yang di-checkout untuk meja ini.</p>
+        </div>
+
+        <!-- ringkasan tagihan -->
+        <section class="summary-card" id="summaryCard" hidden>
+            <div class="summary-card-inner">
+                <div class="summary-row">
+                    <span>Subtotal</span>
+                    <span id="subtotalVal">Rp 0</span>
+                </div>
+                <div class="summary-row">
+                    <span id="taxLabel">Pajak (12%)</span>
+                    <span id="taxVal">Rp 0</span>
+                </div>
+                <div class="summary-divider"></div>
+                <div class="summary-row summary-total">
+                    <strong>Total</strong>
+                    <strong id="totalVal">Rp 0</strong>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- footer tombol bawah -->
+    <footer class="pesan-footer">
+        <button type="button" class="btn-tambah-pesanan" id="btnTambahPesanan">
+            Tambah Pesanan
+        </button>
+    </footer>
+
+    <script src="/frontend/js/api.js"></script>
+    <script src="/frontend/js/Customer/pesan.js"></script>
+</body>
+</html>
