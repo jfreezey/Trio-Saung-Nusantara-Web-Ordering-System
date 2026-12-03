@@ -1,0 +1,201 @@
+/* search bar */
+.search-filter-container {
+    display: flex;
+    gap: 16px;
+    margin-top: 16px;
+    align-items: center;
+    width: 100%;
+}
+
+.search-filter-container .search-bar {
+    flex: 1;
+    margin: 0; 
+}
+
+.method-filter-wrap {
+    min-width: 200px;
+}
+
+.method-select {
+    width: 100%;
+    height: 40px; 
+    padding: 0 16px;
+    border: 1px solid var(--bg-brown);
+    border-radius: var(--rad-medium);
+    background-color: var(--white);
+    font-family: var(--font-sans);
+    color: var(--bg-brown);
+    font-size: 14px;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235c3a21' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    background-size: 16px;
+    padding-right: 40px;
+    transition: border-color 0.2s;
+}
+
+.method-select:focus {
+    outline: none;
+    border-color: var(--primary-green);
+}
+
+/* tabel */
+.daftar-riwayat {
+    table-layout: fixed;
+    min-width: 820px;
+}
+
+.daftar-riwayat thead th,
+.daftar-riwayat tbody td {
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+/* lebar kolom agar waktu tidak menjauh dari nomor transaksi */
+.daftar-riwayat .col-waktu { width: 17%; }
+.daftar-riwayat .col-transaksi { width: 24%; }
+.daftar-riwayat .col-meja { width: 10%; }
+.daftar-riwayat .col-metode { width: 13%; }
+.daftar-riwayat .col-total { width: 16%; }
+.daftar-riwayat .col-aksi { width: 20%; }
+
+.daftar-riwayat thead th {
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* kolom waktu & no. transaksi rata kiri agar saling berdekatan
+   sekaligus menimpa lebar 32% bawaan menu.css pada kolom pertama */
+.daftar-riwayat thead th:first-child,
+.daftar-riwayat thead th:nth-child(2) {
+    text-align: left;
+}
+
+.daftar-riwayat thead th:first-child {
+    width: auto;
+}
+
+.daftar-riwayat tbody td {
+    text-align: center;
+    font-family: var(--font-sans);
+    font-size: 13px;
+}
+
+/* waktu */
+.daftar-riwayat tbody td:nth-child(1) { 
+    text-align: left;
+    color: var(--bg-brown);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* no. transaksi */
+.daftar-riwayat tbody td:nth-child(2) { 
+    text-align: left;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* total tagihan */
+.daftar-riwayat tbody td:nth-child(5) { 
+    font-weight: 700;
+    color: var(--bg-brown);
+}
+
+/* tombol cetak struk*/
+.btn-cetak {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background-color: var(--primary-green);
+    color: var(--white);
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.1s;
+}
+
+.btn-cetak:hover {
+    background-color: var(--green-hover-btn);
+}
+
+.btn-cetak:active {
+    transform: scale(0.97);
+}
+
+/* icon print */
+.print {
+    display: inline-block;
+    width: 1.1em;
+    height: 1.1em;
+    --svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='white' d='M5 4.5A1.5 1.5 0 0 1 6.5 3h7A1.5 1.5 0 0 1 15 4.5V5h.5A2.5 2.5 0 0 1 18 7.5v5a1.5 1.5 0 0 1-1.5 1.5H15v1.5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 5 15.5V14H3.5A1.5 1.5 0 0 1 2 12.5v-5A2.5 2.5 0 0 1 4.5 5H5zM6 5h8v-.5a.5.5 0 0 0-.5-.5h-7a.5.5 0 0 0-.5.5zm-1 8v-1.5A1.5 1.5 0 0 1 6.5 10h7a1.5 1.5 0 0 1 1.5 1.5V13h1.5a.5.5 0 0 0 .5-.5v-5A1.5 1.5 0 0 0 15.5 6h-11A1.5 1.5 0 0 0 3 7.5v5a.5.5 0 0 0 .5.5zm1.5-2a.5.5 0 0 0-.5.5v4a.5.5 0 0 0 .5.5h7a.5.5 0 0 0 .5-.5v-4a.5.5 0 0 0-.5-.5z'/%3E%3C/svg%3E");
+    background-color: currentColor;
+    -webkit-mask-image: var(--svg);
+    mask-image: var(--svg);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+}
+
+/* page */
+.audit-page {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    margin-top: 24px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--light-brown);
+}
+
+.page-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.page-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--light-brown);
+    font-weight: 600;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    padding: 4px 8px;
+    transition: color 0.2s;
+}
+
+.page-btn:hover:not(:disabled) {
+    color: var(--primary-green);
+}
+
+.page-btn.active {
+    background-color: var(--primary-green);
+    color: var(--white);
+    padding: 4px 10px;
+    border-radius: 6px;
+}
+
+.page-btn:disabled {
+    color: #ccc;
+    cursor: not-allowed;
+}
+
+/* empty state */
+.empty-state {
+    padding: 40px !important;
+    text-align: center !important;
+    color: var(--light-brown) !important;
+    font-size: 14px;
+}
