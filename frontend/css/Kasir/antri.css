@@ -204,3 +204,204 @@
         margin-top: 0;
     }
 }
+
+.antrian-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+}
+
+.antrian-card.is-selected {
+    border-color: #1a4d2e; /* Warna hijau primary */
+}
+
+.badge-meja {
+    background-color: var(--bg-gold);
+    color: #fff;
+    padding: 10px 15px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 0.9rem;
+    min-width: 80px;
+    text-align: center;
+}
+
+.card-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.card-order-id {
+    font-weight: bold;
+    color: #333;
+    font-size: 0.95rem;
+}
+
+.card-item-count {
+    color: #777;
+    font-size: 0.85rem;
+}
+
+.card-total {
+    font-weight: bold;
+    color: var(--bg-gold);
+    font-size: 1.1rem;
+}
+
+/* Detail Panel */
+.detail-content {
+    background: #fff;
+    border-radius: var(--rad-card);
+    padding: 24px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.detail-header h2 {
+    color: var(--bg-gold);
+    margin-bottom: 5px;
+}
+
+.detail-header p {
+    color: var(--light-brown);
+    font-size: 0.85rem;
+    margin-bottom: 20px;
+}
+
+.detail-items {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.detail-item-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    border-bottom: 1px dashed #eee;
+    padding-bottom: 8px;
+}
+
+.detail-total-row {
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+    font-size: 1.1rem;
+    margin-bottom: 20px;
+    color: var(--bg-gold);
+}
+
+.btn-bayar {
+    background-color: var(--bg-gold);
+    color: #fff;
+    border: none;
+    padding: 12px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 1rem;
+    cursor: pointer;
+    width: 100%;
+    transition: opacity 0.2s;
+}
+
+.btn-bayar:hover {
+    opacity: 0.9;
+}
+
+/* === TAMBAHAN UNTUK PANEL KANAN (SESUAI SCREENSHOT) === */
+
+/* Header di dalam detail */
+.detail-top-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.detail-total-header {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--bg-gold);
+}
+
+.detail-order-id {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--light-brown);
+    margin-bottom: 15px;
+}
+
+.detail-separator {
+    border: none;
+    border-top: 1px solid #D8D4D3;
+    margin-bottom: 15px;
+}
+
+.detail-title {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--bg-brown);
+    margin-bottom: 15px;
+}
+
+.detail-items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    font-weight: 600;
+}
+
+.detail-item-wrapper {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #f0f0f0;
+    padding-bottom: 12px;
+}
+
+.detail-item-wrapper:last-child {
+    border-bottom: none;
+}
+
+.detail-item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.item-name {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--bg-brown);
+}
+
+.item-price {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    color: var(--bg-gold);
+}
+
+/* Tombol Batalkan */
+.btn-batalkan {
+    background-color: transparent;
+    color: var(--warning);
+    border: 1px solid var(--warning);
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.btn-batalkan:hover {
+    background-color: var(--warning);
+    color: white;
+}
