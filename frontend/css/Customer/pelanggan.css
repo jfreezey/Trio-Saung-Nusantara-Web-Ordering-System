@@ -730,3 +730,37 @@ body.is-searching .recommendations {
         font-size: 14px;
     }
 }
+
+/* row kategori + tombol lihat pesanan */
+.category-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px; 
+}
+
+.category-header h1 {
+    margin: 0; 
+}
+
+/* tombol lihat pesanan*/
+.lihat-pesanan-btn {
+    font-family: var(--font-serif);
+    font-size: clamp(14px, 1.2vw, 16px);
+    font-weight: 700;
+    color: var(--bg-gold);
+    text-decoration: underline; 
+    text-underline-offset: 4px; 
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+.lihat-pesanan-btn:hover {
+    opacity: 0.8;
+}
+
+.lihat-pesanan-btn[hidden] {
+    display: none !important;
+}
