@@ -33,8 +33,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         const peakTimeEl = document.getElementById("peakHourTime");
         if (!chartEl) return;
 
-        // Jam operasional 10.00 - 21.00 WIB
-        const hours = Array.from({ length: 12 }, (_, idx) => 10 + idx);
+        // grafik 24 jam (00.00 - 23.00 wib)
+        const hours = Array.from({ length: 24 }, (_, idx) => idx);
         const counts = Object.fromEntries(hours.map((h) => [h, 0]));
 
         (items || []).forEach((trx) => {
@@ -46,7 +46,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                     hour12: false,
                     timeZone: "Asia/Jakarta"
                 }).format(dt)
-            );
+            ) % 24;
             if (counts[hourWib] !== undefined) {
                 counts[hourWib] += 1;
             }
@@ -59,10 +59,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         if (peakTimeEl) {
-            peakTimeEl.textContent =
-                peakHour !== null
-                    ? `${String(peakHour).padStart(2, "0")}.00-${String(peakHour + 1).padStart(2, "0")}.00`
-                    : "Belum ada";
+            if (peakHour !== null) {
+                const startHour = String(peakHour).padStart(2, "0");
+                const endHour = String((peakHour + 1) % 24).padStart(2, "0");
+                peakTimeEl.textContent = `${startHour}.00-${endHour}.00`;
+            } else {
+                peakTimeEl.textContent = "Belum ada";
+            }
         }
 
         chartEl.innerHTML = "";
@@ -156,7 +159,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         localStorage.setItem("tsn_current_user", JSON.stringify(user));
         renderProfile(user);
 
-        // 3 Kartu Ringkasan
+        // 3 kartu ringkasan
         const totalPendapatanEl = document.getElementById("totalPendapatan");
         const totalPemesananEl = document.getElementById("totalPemesanan");
         const menuTersediaEl = document.getElementById("menuTersedia");
