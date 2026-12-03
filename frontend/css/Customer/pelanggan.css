@@ -221,6 +221,45 @@ html, body {
     border-radius: 14px;
     background-color: #424242;
     overflow: hidden;
+    position: relative;
+}
+
+/* menu habis */
+.menu-card.is-habis {
+    background-color: #C5BBB3;
+    box-shadow: none;
+}
+
+.menu-card.is-habis .food-image {
+    background-color: #C5BBB3;
+}
+
+.menu-card.is-habis .food-image img {
+    opacity: 0.4;
+}
+
+/* label "Habis" */
+.habis-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background-color: var(--warning);
+    color: var(--white);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    pointer-events: none;
 }
 
 .food-image img {
@@ -314,6 +353,21 @@ html, body {
     border-radius: 50%;
     background-color: var(--primary-green);
     border: none; 
+}
+
+/* tombol tambah nonaktif untuk menu habis */
+.qty-stepper.is-disabled {
+    background-color: #435549;
+    border-color: #CBC5C4;
+    box-shadow: none;
+    cursor: not-allowed;
+    pointer-events: none;
+    opacity: 0.9;
+}
+
+.qty-stepper.is-disabled .step-btn,
+.qty-stepper.is-disabled .step-count {
+    opacity: 0.55;
 }
 
 .qty-stepper.is-empty .step-minus,

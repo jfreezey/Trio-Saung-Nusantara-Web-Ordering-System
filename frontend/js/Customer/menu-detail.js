@@ -31,6 +31,9 @@ document.addEventListener('DOMContentLoaded', () => {
         images: []
     };
 
+    // menu habis: detail tetap tampil, tapi tidak boleh menambah ke keranjang
+    const isMenuAvailable = currentMenu.isAvailable !== false;
+
     // state keranjang dari sessionStorage  agar tidak bercampur dengan pelanggan lain 
     let cart = window.TSNCartStore.load();
     
@@ -58,6 +61,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
     //perbarui state stepper & tombol "Tambah ke Keranjang"
     function updateActionState() {
+        // menu habis: kunci seluruh aksi pemesanan
+        if (!isMenuAvailable) {
+            qtyPlusBtn.disabled = true;
+            qtyMinusBtn.disabled = true;
+            qtyDisplay.textContent = currentQty;
+
+            spicyPills.forEach(p => { p.disabled = true; });
+            noteInput.disabled = true;
+
+            addToCartBtn.disabled = true;
+            addToCartBtn.classList.add('is-habis');
+            addToCartBtn.querySelector('span').textContent = 'Menu Habis';
+            btnSubtotalEl.textContent = '';
+            return;
+        }
+
         const requiresSpicy = !spicyGroup.hidden;
         const isSpicyValid = !requiresSpicy || Boolean(selectedLevel);
 
@@ -96,6 +115,21 @@ document.addEventListener('DOMContentLoaded', () => {
         detailTitle.textContent = menuData.name;
         detailPrice.textContent = formatRupiah(menuData.price);
         detailDesc.textContent = menuData.description || '';
+
+        // tanda "Habis" di tengah gambar menu
+        const carousel = document.getElementById('detail-carousel');
+        if (carousel) {
+            carousel.classList.toggle('is-habis', !isMenuAvailable);
+            const existingBadge = carousel.querySelector('.habis-label');
+            if (!isMenuAvailable && !existingBadge) {
+                const badge = document.createElement('span');
+                badge.className = 'habis-label';
+                badge.textContent = 'Habis';
+                carousel.appendChild(badge);
+            } else if (isMenuAvailable && existingBadge) {
+                existingBadge.remove();
+            }
+        }
 
         const showSpicy = menuData.hasSpicyLevel !== undefined
             ? menuData.hasSpicyLevel
@@ -163,6 +197,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // klik "Tambah ke Keranjang" -> Simpan ke sessionStorage & kembali ke layar sebelumnya
     addToCartBtn.addEventListener('click', () => {
         if (addToCartBtn.disabled) return;
+        if (!isMenuAvailable) return;
 
         if (currentQty <= 0) {
             delete cart[currentMenu.id];

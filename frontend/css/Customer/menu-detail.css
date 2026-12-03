@@ -25,6 +25,46 @@ body {
 .detail-carousel {
     width: 100%;
     height: 100%;
+    position: relative;
+}
+
+/* menu habis */
+.detail-carousel.is-habis::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: rgba(197, 187, 179, 0.72);
+    z-index: 2;
+}
+
+.detail-carousel.is-habis img {
+    opacity: 0.75;
+}
+
+/* label "Habis" */
+.detail-carousel .habis-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    inset: auto;
+    transform: translate(-50%, -50%);
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 28px;
+    border-radius: 999px;
+    background-color: var(--warning);
+    color: var(--white);
+    font-family: var(--font-sans);
+    font-size: clamp(16px, 2.2vw, 20px);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    text-shadow: none;
+    pointer-events: none;
 }
 
 .detail-carousel img {
@@ -174,6 +214,19 @@ body {
     background-color: var(--bg-gold);
     border-color: var(--bg-gold);
     color: #ffffff;
+}
+
+/* kontrol nonaktif saat menu habis */
+.spicy-pill:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.note-textarea:disabled {
+    background-color: #F0EEEB;
+    color: var(--light-brown);
+    cursor: not-allowed;
+    opacity: 0.8;
 }
 
 /* pesan */
@@ -350,6 +403,16 @@ body {
     box-shadow: none;
     cursor: not-allowed;
     opacity: 0.75;
+}
+
+/* menu habis */
+.add-to-cart-btn.is-habis {
+    background-color: #C5BBB3;
+    color: var(--bg-brown);
+    box-shadow: none;
+    cursor: not-allowed;
+    opacity: 1;
+    justify-content: center;
 }
 
 /* tampilan hp */

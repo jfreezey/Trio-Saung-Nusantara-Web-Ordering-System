@@ -4,18 +4,19 @@ function formatRupiah(angka) {
 }
 
 // stepper expand
-function createStepperHTML(id, qty, isExpanded = false) {
+function createStepperHTML(id, qty, isExpanded = false, isDisabled = false) {
     const stateClass = qty <= 0 
         ? 'is-empty' 
         : (isExpanded ? 'is-expanded' : 'is-collapsed');
+    const disabledAttr = isDisabled ? ' disabled' : '';
 
     return `
-        <div class="qty-stepper ${stateClass}" data-id="${id}">
-            <button type="button" class="step-btn step-minus" aria-label="Kurangi jumlah">
+        <div class="qty-stepper ${stateClass}${isDisabled ? ' is-disabled' : ''}" data-id="${id}">
+            <button type="button" class="step-btn step-minus" aria-label="Kurangi jumlah"${disabledAttr}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
             </button>
             <span class="step-count">${qty}</span>
-            <button type="button" class="step-btn step-plus" aria-label="Tambah jumlah">
+            <button type="button" class="step-btn step-plus" aria-label="Tambah jumlah"${disabledAttr}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             </button>
         </div>
@@ -35,18 +36,21 @@ function renderMenus(menus, cart = {}) {
     menuListContainer.innerHTML = menus.map(item => {
         const qty = cart[item.id] ? cart[item.id].qty : 0;
         const hasSpicyLevel = Boolean(item.hasSpicyLevel);
+        // menu habis tetap ditampilkan, hanya tombol tambahnya dinonaktifkan
+        const isAvailable = item.isAvailable !== false;
 
         return `
-            <article class="menu-card" data-id="${item.id}" data-has-spicy="${hasSpicyLevel}">
+            <article class="menu-card${isAvailable ? '' : ' is-habis'}" data-id="${item.id}" data-has-spicy="${hasSpicyLevel}" data-available="${isAvailable}">
                 <div class="food-image">
                     ${item.image ? `<img src="${item.image}" alt="${item.name}" loading="lazy">` : ''}
+                    ${isAvailable ? '' : '<span class="habis-label">Habis</span>'}
                 </div>
                 <div class="food-info">
                     <h3>${item.name}</h3>
                     <p>${item.description || ''}</p>
                     <div class="food-footer">
                         <strong>${formatRupiah(item.price)}</strong>
-                        ${createStepperHTML(item.id, qty, false)}
+                        ${createStepperHTML(item.id, qty, false, !isAvailable)}
                     </div>
                 </div>
             </article>
@@ -97,7 +101,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
         }
 
-        const menus = await getMenus({ available_only: true });
+        const menus = await getMenus();
 
         window.TSN_ALL_MENUS = menus.map(menu => ({
             id: menu.id,
@@ -107,7 +111,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             category: menu.category_name || "",
             image: apiImageUrl(menu.image_url),
             hasSpicyLevel: Boolean(menu.has_spicy_level),
-            isRecommended: Boolean(menu.is_recommended)
+            isRecommended: Boolean(menu.is_recommended),
+            isAvailable: menu.is_available !== false
         }));
     } catch (error) {
         if (menuList) menuList.textContent = error.message;
@@ -340,6 +345,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const imgSrc = card.querySelector('.food-image img')?.getAttribute('src') || '';
         const pageCategory = document.body.dataset.category || 'Makanan';
         const hasSpicyLevel = card.dataset.hasSpicy === 'true'; 
+        const isAvailable = card.dataset.available !== 'false';
 
         sessionStorage.setItem('tsn_return_url', window.location.href);
         sessionStorage.setItem('tsn_selected_menu', JSON.stringify({
@@ -349,6 +355,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             price,
             category: pageCategory,
             hasSpicyLevel,
+            isAvailable,
             images: imgSrc ? [imgSrc] : []
         }));
 
@@ -361,12 +368,13 @@ document.addEventListener("DOMContentLoaded", async () => {
             const id = card.dataset.id || name.toLowerCase().replace(/\s+/g, '-');
             card.dataset.id = id;
 
+            const isAvailable = card.dataset.available !== 'false';
             const qty = cart[id]?.qty || 0;
             const isExpanded = (qty > 0 && expandedCardId === id);
 
             const existingControl = card.querySelector('.qty-stepper, .btn-qty, .add, .quantity');
             if (existingControl) {
-                existingControl.outerHTML = createStepperHTML(id, qty, isExpanded);
+                existingControl.outerHTML = createStepperHTML(id, qty, isExpanded, !isAvailable);
             }
         });
     }
@@ -378,6 +386,14 @@ document.addEventListener("DOMContentLoaded", async () => {
             if (stepper) {
                 e.stopPropagation();
                 const card = stepper.closest('.menu-card');
+
+                // menu habis: tombol tambah nonaktif, tapi detail tetap bisa dibuka
+                if (card.dataset.available === 'false') {
+                    collapseAllSteppers();
+                    goToMenuDetail(card);
+                    return;
+                }
+
                 const id = card.dataset.id;
                 const name = card.querySelector('h3').textContent.trim();
                 const price = parseHarga(card.querySelector('strong').textContent);
