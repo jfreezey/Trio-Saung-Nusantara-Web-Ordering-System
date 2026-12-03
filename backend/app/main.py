@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core import config
-from app.core.database import pool
+from app.core.database import close_pool, ensure_pool_open, pool
 from app.routers import auth, cashier, category, customer, menu, report, spice_level, table, user
 
 logger = logging.getLogger("trio_saung")
@@ -17,9 +17,9 @@ logger = logging.getLogger("trio_saung")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    pool.open(wait=True, timeout=15)  # gagal cepat kalau .env / database salah
+    ensure_pool_open()  # gagal cepat kalau .env / database salah
     yield
-    pool.close()
+    close_pool()
 
 
 app = FastAPI(
@@ -81,8 +81,10 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 
 # Routers & file statis 
 
-config.MENU_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
-app.mount("/static", StaticFiles(directory=config.STATIC_DIR), name="static")
+if not config.IS_VERCEL:
+    config.MENU_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+if config.STATIC_DIR.is_dir():
+    app.mount("/static", StaticFiles(directory=config.STATIC_DIR), name="static")
 
 app.include_router(auth.router)
 app.include_router(category.router)
@@ -102,6 +104,7 @@ def home():
 def readiness_check():
     """Cek kesiapan server sekaligus koneksi ke PostgreSQL."""
     try:
+        ensure_pool_open()
         with pool.connection(timeout=3) as conn:
             conn.execute("SELECT 1")
         return {"success": True, "status": "ready"}

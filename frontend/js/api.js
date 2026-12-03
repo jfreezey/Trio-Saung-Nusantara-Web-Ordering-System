@@ -1,5 +1,8 @@
+const _IS_LOCALHOST = ["127.0.0.1", "localhost"].includes(window.location.hostname);
+
 const API_BASE_URL = (
-    window.TSN_API_BASE_URL || "http://127.0.0.1:8000/api"
+    window.TSN_API_BASE_URL ||
+    (_IS_LOCALHOST ? "http://127.0.0.1:8000/api" : "/api")
 ).replace(/\/+$/, "");
 
 function getAuthHeaders() {
@@ -73,8 +76,11 @@ async function apiRequest(path, options = {}) {
 
 function apiImageUrl(path) {
     if (!path) return "";
+    if (/^https?:\/\//i.test(path)) return path;
 
-    const apiOrigin = API_BASE_URL.replace(/\/api\/?$/, "/");
+    const apiOrigin = API_BASE_URL.startsWith("http")
+        ? API_BASE_URL.replace(/\/api\/?$/, "/")
+        : `${window.location.origin}/`;
     return new URL(path, apiOrigin).href;
 }
 

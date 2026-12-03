@@ -19,6 +19,7 @@ def _required(name: str) -> str:
 
 
 APP_ENV = os.getenv("APP_ENV", "development")
+IS_VERCEL = os.getenv("VERCEL") == "1"
 
 DB_HOST = _required("DB_HOST")
 DB_PORT = os.getenv("DB_PORT", "5432")
@@ -61,10 +62,18 @@ CORS_ORIGINS = [
     for origin in os.getenv("CORS_ORIGINS", "http://127.0.0.1:5500,http://localhost:5500").split(",")
     if origin.strip()
 ]
-FRONTEND_BASE_URL = os.getenv("FRONTEND_BASE_URL", "http://127.0.0.1:5500").rstrip("/")
+_vercel_host = os.getenv("VERCEL_PROJECT_PRODUCTION_URL") or os.getenv("VERCEL_URL") or ""
+_default_frontend_url = f"https://{_vercel_host}" if (IS_VERCEL and _vercel_host) else "http://127.0.0.1:5500"
+FRONTEND_BASE_URL = os.getenv("FRONTEND_BASE_URL", _default_frontend_url).rstrip("/")
 CUSTOMER_MENU_PATH = "/frontend/components/customer/main.html"
 
-# Upload gambar menu 
+# Upload gambar menu
 STATIC_DIR = BACKEND_DIR / "static"
 MENU_IMAGE_DIR = STATIC_DIR / "menu-images"
 MAX_IMAGE_BYTES = 2 * 1024 * 1024  # 2 MB
+
+# Opsional: Supabase Storage (jika diisi, gambar menu disimpan permanen di cloud, bukan disk lokal)
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+SUPABASE_STORAGE_BUCKET = os.getenv("SUPABASE_STORAGE_BUCKET", "menu-images").strip() or "menu-images"
+USE_SUPABASE_STORAGE = bool(SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY)

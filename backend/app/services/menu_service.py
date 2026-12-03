@@ -1,11 +1,23 @@
 """Query & aturan bisnis menu, termasuk upload gambar."""
+import logging
 import uuid
 from pathlib import Path
 
+import httpx
 from fastapi import HTTPException, UploadFile, status
 
-from app.core.config import MAX_IMAGE_BYTES, MENU_IMAGE_DIR
+from app.core.config import (
+    IS_VERCEL,
+    MAX_IMAGE_BYTES,
+    MENU_IMAGE_DIR,
+    SUPABASE_SERVICE_ROLE_KEY,
+    SUPABASE_STORAGE_BUCKET,
+    SUPABASE_URL,
+    USE_SUPABASE_STORAGE,
+)
 from app.core.utils import rupiah
+
+logger = logging.getLogger("trio_saung")
 
 NOT_FOUND = HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Menu tidak ditemukan.")
 
@@ -138,6 +150,48 @@ def _detect_image_ext(head: bytes) -> str | None:
     return None
 
 
+_EXT_TO_MIME = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".webp": "image/webp",
+}
+
+
+def _upload_to_supabase(filename: str, content: bytes, ext: str) -> str:
+    url = f"{SUPABASE_URL}/storage/v1/object/{SUPABASE_STORAGE_BUCKET}/{filename}"
+    headers = {
+        "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+        "apikey": SUPABASE_SERVICE_ROLE_KEY,
+        "Content-Type": _EXT_TO_MIME[ext],
+        "x-upsert": "true",
+    }
+    try:
+        res = httpx.post(url, content=content, headers=headers, timeout=15)
+        res.raise_for_status()
+    except httpx.HTTPError:
+        logger.exception("Gagal mengunggah gambar menu ke Supabase Storage")
+        raise HTTPException(status_code=502, detail="Gagal mengunggah gambar ke storage.")
+    return f"{SUPABASE_URL}/storage/v1/object/public/{SUPABASE_STORAGE_BUCKET}/{filename}"
+
+
+def _delete_from_supabase(old_url: str) -> None:
+    prefix = f"{SUPABASE_URL}/storage/v1/object/public/{SUPABASE_STORAGE_BUCKET}/"
+    if not old_url.startswith(prefix):
+        return
+    old_name = old_url[len(prefix):]
+    if not old_name or "/" in old_name:
+        return
+    url = f"{SUPABASE_URL}/storage/v1/object/{SUPABASE_STORAGE_BUCKET}/{old_name}"
+    headers = {
+        "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+        "apikey": SUPABASE_SERVICE_ROLE_KEY,
+    }
+    try:
+        httpx.delete(url, headers=headers, timeout=10)
+    except httpx.HTTPError:
+        logger.warning("Gagal menghapus gambar lama di Supabase Storage: %s", old_name)
+
+
 def save_menu_image(conn, menu_id, upload: UploadFile) -> dict:
     current = conn.execute(
         "SELECT image_url FROM app.menus WHERE id = %s AND is_active FOR UPDATE", (menu_id,)
@@ -152,18 +206,28 @@ def save_menu_image(conn, menu_id, upload: UploadFile) -> dict:
     if ext is None:
         raise HTTPException(status_code=400, detail="Format gambar harus PNG, JPG, atau WEBP.")
 
-    MENU_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
     filename = f"{uuid.uuid4().hex}{ext}"  # nama file dibuat server, bukan dari client
-    (MENU_IMAGE_DIR / filename).write_bytes(content)
-    image_url = f"/static/menu-images/{filename}"
+    if USE_SUPABASE_STORAGE:
+        image_url = _upload_to_supabase(filename, content, ext)
+    elif IS_VERCEL:
+        raise HTTPException(
+            status_code=503,
+            detail="Upload gambar di Vercel memerlukan konfigurasi SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY.",
+        )
+    else:
+        MENU_IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+        (MENU_IMAGE_DIR / filename).write_bytes(content)
+        image_url = f"/static/menu-images/{filename}"
 
     conn.execute("UPDATE app.menus SET image_url = %s WHERE id = %s", (image_url, menu_id))
 
-    # Hapus file lama (hanya kalau memang file milik folder upload ini).
+    # Hapus file lama (lokal atau Supabase Storage).
     old = current["image_url"] or ""
     if old.startswith("/static/menu-images/"):
         old_path = MENU_IMAGE_DIR / Path(old).name
         if old_path.is_file():
             old_path.unlink()
+    elif USE_SUPABASE_STORAGE and old:
+        _delete_from_supabase(old)
 
     return get_menu(conn, menu_id)
