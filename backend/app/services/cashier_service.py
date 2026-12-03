@@ -120,7 +120,8 @@ def list_transactions(
 
     query = """
         SELECT p.session_id, p.receipt_number, p.paid_at, p.payment_method,
-               p.total_amount, t.table_number, u.name AS cashier_name,
+               p.subtotal_amount, p.tax_rate_snapshot, p.tax_amount, p.total_amount,
+               t.table_number, u.name AS cashier_name,
                COALESCE((
                    SELECT sum(i.quantity)
                    FROM app.orders o
@@ -154,6 +155,9 @@ def list_transactions(
         items.append(
             {
                 **r,
+                "subtotal_amount": rupiah(r["subtotal_amount"]),
+                "tax_rate_snapshot": float(r["tax_rate_snapshot"]),
+                "tax_amount": rupiah(r["tax_amount"]),
                 "total_amount": rupiah(r["total_amount"]),
                 "total_items": int(r["total_items"]),
             }

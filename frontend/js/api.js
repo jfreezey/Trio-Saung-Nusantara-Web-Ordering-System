@@ -246,6 +246,140 @@ async function getNewOrders(since = null) {
     return result.data;
 }
 
+async function getUsers() {
+    const result = await apiRequest("/users", {
+        auth: true
+    });
+
+    return result.data;
+}
+
+async function createCashier(payload) {
+    const result = await apiRequest("/users", {
+        method: "POST",
+        auth: true,
+        body: JSON.stringify(payload)
+    });
+
+    return result.data;
+}
+
+async function updateUser(userId, payload) {
+    const result = await apiRequest(`/users/${userId}`, {
+        method: "PUT",
+        auth: true,
+        body: JSON.stringify(payload)
+    });
+
+    return result.data;
+}
+
+async function resetCashierPassword(userId, newPassword) {
+    const result = await apiRequest(`/users/${userId}/reset-password`, {
+        method: "POST",
+        auth: true,
+        body: JSON.stringify({ new_password: newPassword })
+    });
+
+    return result.data;
+}
+
+async function getCashierSummary() {
+    const params = new URLSearchParams({
+        date_from: dateFrom,
+        date_to: dateTo
+    }); 
+
+    const result = await apiRequest(
+        `/cashier/summary?${params}`,
+        { auth: true }
+    );
+
+    return result.data;
+}
+
+async function getCashierTables() {
+    const params = new URLSearchParams({
+        date_from: dateFrom,
+        date_to: dateTo,
+        limit: String(limit),
+        offset: String(offset)
+    }); 
+
+    const result = await apiRequest(
+        `/cashier/table?${params}`,
+        { auth: true }
+    );
+
+    return result.data;
+}
+
+async function getCashierTransactions(dateFrom, dateTo, limit = 100, offset = 0) {
+    const params = new URLSearchParams({
+        date_from: dateFrom,
+        date_to: dateTo,
+        limit: String(limit),
+        offset: String(offset)
+    });
+
+    const result = await apiRequest(
+        `/cashier/transactions?${params}`,
+        { auth: true }
+    );  
+
+    return result.data;
+}
+
+async function getCashierSessionDetails(sessionId) {
+    const result = await apiRequest(
+        `/cashier/sessions/${sessionId}`,
+        { auth: true }
+    );
+
+    return result.data;
+}
+
+async function CashierReceipt(sessionId) {
+    const result = await apiRequest(
+        `/cashier/sessions/${sessionId}/receipt`,
+        { auth: true }
+    );
+
+    return result.data;
+}
+
+async function adjustCashierSession(sessionId, payload) {
+    const result = await apiRequest(
+        `/cashier/sessions/${sessionId}/adjust`,
+        {
+            method: "POST",
+            auth: true,
+            body: JSON.stringify(payload)
+        }
+    );
+    return result.data;
+}
+
+async function cancelCashierSession(sessionId,reason) {
+    const result = await apiRequest(
+        `/cashier/sessions/${sessionId}/cancel`,
+        {
+            method: "POST",
+            auth: true,
+            body: JSON.stringify({reason})
+        }
+    );
+    return result.data;
+}
+
+async function getSpiceLevels() {
+    const result = await apiRequest("/spice-levels", {
+        auth: true
+    });
+
+    return result.data;
+}
+
 window.TSNApi = {
     getMenus,
     apiImageUrl,

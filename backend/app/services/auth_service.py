@@ -63,20 +63,3 @@ def change_password(conn, user_id, current_password: str, new_password: str) -> 
            WHERE id = %s""",
         (hash_password(new_password), user_id),
     )
-
-def change_password(conn, user_id, current_password: str, new_password: str) -> None:
-    row = conn.execute(
-        "SELECT password_hash FROM app.users WHERE id = %s AND is_active FOR UPDATE",
-        (user_id,),
-    ).fetchone()
-    if row is None or not verify_password(current_password, row["password_hash"]):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Kata sandi lama salah.")
-    if current_password == new_password:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Kata sandi baru harus berbeda dari kata sandi lama.",
-        )
-    conn.execute(
-        "UPDATE app.users SET password_hash = %s WHERE id = %s",
-        (hash_password(new_password), user_id),
-    )

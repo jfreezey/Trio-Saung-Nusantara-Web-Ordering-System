@@ -1,16 +1,11 @@
 import hashlib
 import json
-import os
 import secrets
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from zoneinfo import ZoneInfo
 
 WIB = ZoneInfo("Asia/Jakarta")
-
-TAX_RATE = Decimal(os.getenv("TAX_RATE", "0"))
-if TAX_RATE < 0 or TAX_RATE > 1:
-    raise RuntimeError("TAX_RATE harus antara 0 dan 1 (contoh: 0.12 untuk 12%).")
 
 
 def rupiah(value) -> int:

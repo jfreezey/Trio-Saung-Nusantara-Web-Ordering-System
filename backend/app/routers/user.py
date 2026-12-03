@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 from app.core.database import DbConn
 from app.core.deps import require_admin
 from app.schemas.user import CashierCreate, ResetPasswordRequest, UserUpdate
-from app.services import user_services
+from app.services import user_service
 
 router = APIRouter(prefix="/api/users", tags=["Users"], dependencies=[Depends(require_admin)])
 
