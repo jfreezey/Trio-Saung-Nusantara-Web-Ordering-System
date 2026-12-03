@@ -24,12 +24,12 @@ function createStepperHTML(id, qty, isExpanded = false, isDisabled = false) {
 }
 
 // render kartu menu dari array data 
-function renderMenus(menus, cart = {}) {
+function renderMenus(menus, cart = {}, emptyMessage = 'Belum ada menu yang tersedia.') {
     const menuListContainer = document.getElementById('menu-list');
     if (!menuListContainer) return;
 
     if (!menus || menus.length === 0) {
-        menuListContainer.innerHTML = `<p class="empty-menu">Belum ada menu yang tersedia.</p>`;
+        menuListContainer.innerHTML = `<p class="empty-menu">${emptyMessage}</p>`;
         return;
     }
 
@@ -160,12 +160,14 @@ document.addEventListener("DOMContentLoaded", async () => {
             );
             searchableMenus = defaultDisplayMenus;
         } else {
-            const recommended = allMenus.filter(menu => menu.isRecommended);
-            defaultDisplayMenus = recommended.length > 0 ? recommended : allMenus;
+            // Hanya menu yang ditandai rekomendasi oleh admin yang tampil di awal.
+            defaultDisplayMenus = allMenus.filter(menu => menu.isRecommended);
             searchableMenus = allMenus;
         }
 
-        renderMenus(defaultDisplayMenus, cart);
+        renderMenus(defaultDisplayMenus, cart, activeCategory
+            ? "Belum ada menu yang tersedia."
+            : "Belum ada menu rekomendasi dari admin.");
     }
 
     function initTableBadge() {

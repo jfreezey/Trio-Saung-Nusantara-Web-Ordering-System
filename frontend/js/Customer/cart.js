@@ -13,7 +13,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const successTableBadge = document.getElementById('success-table-badge');
     const backBtn = document.getElementById('cart-back-btn');
 
-    let taxRate = 0; // Diambil dari backend (GET /api/customer/table)
+    // Tarif pajak default (12%) bila server belum/tidak mengirimkannya
+    const DEFAULT_TAX_RATE = 0.12;
+
+    let taxRate = DEFAULT_TAX_RATE;
     let cart = window.TSNCartStore.load();
     let expandedItemId = null;
 
@@ -31,7 +34,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                     sessionStorage.setItem('tsn_table_number', String(tableData.table_number));
                 }
                 if (tableData?.tax_rate != null) {
-                    taxRate = Number(tableData.tax_rate) || 0;
+                    const serverRate = Number(tableData.tax_rate);
+                    if (Number.isFinite(serverRate) && serverRate > 0) {
+                        taxRate = serverRate;
+                    }
                 }
             } catch (err) {
                 if (err?.status === 401) {
